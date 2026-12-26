@@ -1,20 +1,31 @@
 /* ==========================================================================
    Discalculando — Motor de Atividades Educativas (assets/js/games.js)
-   Implementa as 7 atividades descritas no GDD (Readme.pdf, Apêndice 1 e
-   Seção 5.2, Figs. 32-39):
-   1. Conhecendo os Números (0-9)
-   2. Ligar os Pontos
-   3. Números em Sequência
-   4. Adição
-   5. Subtração
-   6. Multiplicação
-   7. Divisão
+   Etapa 3:
+   - 7 atividades do GDD (Readme.pdf, Apêndice 1 e Seção 5.2)
+   - Ligar os Pontos corrigido: todos os pontos com coordenadas distintas e
+     margem segura dentro do viewBox (sem sobreposição do ponto 1 nem corte)
+   - Troca dinâmica do mascote por contexto:
+     * coruja-calculadora.png nas 4 operações (+, −, ×, ÷)
+     * coruja-geometria.png em Números, Ligar Pontos e Sequência
+     * coruja-aprovado.png em acerto
+     * coruja-trofeu.png ao concluir rodada/combo
+   - Feedback celebrativo (estrelas/confetes leves respeitando
+     prefers-reduced-motion, flash verde, combo/XP e som via Web Audio API)
    ========================================================================== */
 
 (function (global) {
   "use strict";
 
   var App = (global.DiscalculandoApp = global.DiscalculandoApp || {});
+
+  var SOUND_PREF_KEY = "discalculando_sound_enabled_v1";
+
+  var SPRITES = {
+    calculadora: "../assets/img/sprites/coruja-calculadora.png",
+    geometria: "../assets/img/sprites/coruja-geometria.png",
+    aprovado: "../assets/img/sprites/coruja-aprovado.png",
+    trofeu: "../assets/img/sprites/coruja-trofeu.png"
+  };
 
   var NUMBER_WORDS = [
     "ZERO",
@@ -29,57 +40,75 @@
     "NOVE"
   ];
 
-  // Figuras de Ligar os Pontos (coordenadas em viewBox 320x220)
+  // Todos os pontos têm coordenadas únicas (distância >= 50px) dentro de viewBox 340x230
+  // com área segura x ∈ [48, 292] e y ∈ [38, 192] — zero corte ou sobreposição.
   var DOT_PUZZLES = [
     {
       title: "Número 1",
-      hint: "Clique nos pontos de 1 até 5 para desenhar o número 1!",
+      hint: "Clique nos pontos de 1 até 5 na ordem para desenhar o número 1!",
+      closeLoop: false,
       points: [
-        { x: 120, y: 78 },
-        { x: 162, y: 38 },
-        { x: 162, y: 178 },
-        { x: 122, y: 178 },
-        { x: 202, y: 178 }
+        { x: 126, y: 76 },
+        { x: 174, y: 40 },
+        { x: 174, y: 186 },
+        { x: 118, y: 186 },
+        { x: 230, y: 186 }
       ]
     },
     {
       title: "Número 4",
-      hint: "Ligue de 1 até 5 na ordem para formar o número 4!",
+      hint: "Ligue de 1 até 5 na ordem para traçar o número 4!",
+      closeLoop: false,
       points: [
-        { x: 185, y: 40 },
-        { x: 112, y: 132 },
-        { x: 214, y: 132 },
-        { x: 185, y: 40 },
-        { x: 185, y: 182 }
+        { x: 124, y: 46 },
+        { x: 124, y: 122 },
+        { x: 218, y: 122 },
+        { x: 218, y: 46 },
+        { x: 218, y: 188 }
       ]
     },
     {
       title: "Número 7",
       hint: "Siga a sequência de 1 a 4 para traçar o número 7!",
+      closeLoop: false,
       points: [
-        { x: 110, y: 46 },
-        { x: 214, y: 46 },
-        { x: 158, y: 122 },
-        { x: 134, y: 182 }
+        { x: 114, y: 46 },
+        { x: 230, y: 46 },
+        { x: 178, y: 118 },
+        { x: 144, y: 188 }
       ]
     },
     {
       title: "Triângulo",
-      hint: "Ligue os 4 pontos em ordem para fechar um triângulo!",
+      hint: "Ligue os 3 pontos em ordem para formar um triângulo perfeito!",
+      closeLoop: true,
       points: [
-        { x: 160, y: 34 },
-        { x: 244, y: 178 },
-        { x: 76, y: 178 },
-        { x: 160, y: 34 }
+        { x: 170, y: 42 },
+        { x: 256, y: 184 },
+        { x: 84, y: 184 }
+      ]
+    },
+    {
+      title: "Número 2",
+      hint: "Conecte de 1 a 5 para desenhar o número 2!",
+      closeLoop: false,
+      points: [
+        { x: 120, y: 72 },
+        { x: 174, y: 42 },
+        { x: 226, y: 78 },
+        { x: 120, y: 184 },
+        { x: 232, y: 184 }
       ]
     }
   ];
 
   var state = {
-    level: "fund1", // "fund1" ou "fund2"
+    level: "fund1",
     activity: "numeros",
-    score: 0,
+    xp: 0,
     streak: 0,
+    bestStreak: 0,
+    soundEnabled: true,
     currentNumber: 1,
     dotPuzzleIndex: 0,
     dotNextStep: 0,
@@ -87,8 +116,11 @@
     seqExpected: [],
     seqPlaced: [],
     seqPool: [],
-    currentOp: null
+    currentOp: null,
+    mascotTimer: null
   };
+
+  var audioCtx = null;
 
   function randInt(min, max) {
     return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -105,29 +137,213 @@
     return copy;
   }
 
+  function prefersReducedMotion() {
+    return Boolean(
+      global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  // ========================================================================
+  // Som curto via Web Audio API (com toggle Som/Mudo persistente)
+  // ========================================================================
+  function loadSoundPref() {
+    try {
+      var saved = global.localStorage.getItem(SOUND_PREF_KEY);
+      if (saved !== null) state.soundEnabled = saved === "true";
+    } catch (_e) {
+      state.soundEnabled = true;
+    }
+  }
+
+  function saveSoundPref() {
+    try {
+      global.localStorage.setItem(SOUND_PREF_KEY, String(state.soundEnabled));
+    } catch (_e) {
+      /* ignore */
+    }
+  }
+
+  function getAudioContext() {
+    if (!audioCtx) {
+      var Ctx = global.AudioContext || global.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(function () {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(ctx, freq, startOffset, duration, gainPeak, type) {
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = type || "triangle";
+    osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime + startOffset);
+    gain.gain.exponentialRampToValueAtTime(gainPeak, ctx.currentTime + startOffset + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + startOffset + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(ctx.currentTime + startOffset);
+    osc.stop(ctx.currentTime + startOffset + duration + 0.02);
+  }
+
+  function playSound(kind) {
+    if (!state.soundEnabled) return;
+    var ctx = getAudioContext();
+    if (!ctx) return;
+
+    if (kind === "hit") {
+      playTone(ctx, 523.25, 0, 0.12, 0.14, "triangle");     // C5
+      playTone(ctx, 659.25, 0.08, 0.14, 0.14, "triangle");  // E5
+      playTone(ctx, 783.99, 0.16, 0.2, 0.16, "triangle");   // G5
+    } else if (kind === "fanfare") {
+      playTone(ctx, 523.25, 0, 0.11, 0.14, "triangle");     // C5
+      playTone(ctx, 659.25, 0.09, 0.11, 0.14, "triangle");  // E5
+      playTone(ctx, 783.99, 0.18, 0.12, 0.15, "triangle");  // G5
+      playTone(ctx, 1046.5, 0.28, 0.3, 0.18, "sine");       // C6
+    } else if (kind === "miss") {
+      playTone(ctx, 329.63, 0, 0.12, 0.09, "sine");         // E4
+      playTone(ctx, 261.63, 0.1, 0.16, 0.08, "sine");       // C4
+    }
+  }
+
+  function updateSoundButton() {
+    var btn = document.getElementById("btn-toggle-sound");
+    if (!btn) return;
+    btn.setAttribute("aria-pressed", state.soundEnabled ? "true" : "false");
+    btn.innerHTML = state.soundEnabled
+      ? '<span aria-hidden="true">🔊</span> Som ligado'
+      : '<span aria-hidden="true">🔇</span> Sem som';
+  }
+
+  // ========================================================================
+  // Mascote contextual e Recompensas visuais
+  // ========================================================================
+  function getContextMascot() {
+    var ops = ["adicao", "subtracao", "multiplicacao", "divisao"];
+    if (ops.indexOf(state.activity) !== -1) {
+      return {
+        src: SPRITES.calculadora,
+        alt: "Coruja mascote com calculadora nas operações matemáticas"
+      };
+    }
+    return {
+      src: SPRITES.geometria,
+      alt: "Coruja mascote com régua e compasso nas atividades de números e formas"
+    };
+  }
+
+  function setMascotVisual(src, alt, animate) {
+    var img = document.getElementById("owl-coach-img");
+    if (!img) return;
+    img.src = src;
+    img.alt = alt;
+    if (animate && !prefersReducedMotion()) {
+      img.classList.remove("mascote-coach-img--celebrate");
+      void img.offsetWidth;
+      img.classList.add("mascote-coach-img--celebrate");
+    }
+  }
+
+  function restoreContextMascot() {
+    if (state.mascotTimer) {
+      clearTimeout(state.mascotTimer);
+      state.mascotTimer = null;
+    }
+    var ctxM = getContextMascot();
+    setMascotVisual(ctxM.src, ctxM.alt, false);
+  }
+
+  function showTemporaryMascot(kind, durationMs) {
+    if (state.mascotTimer) clearTimeout(state.mascotTimer);
+    if (kind === "trofeu") {
+      setMascotVisual(SPRITES.trofeu, "Coruja mascote comemorando com troféu dourado", true);
+    } else {
+      setMascotVisual(SPRITES.aprovado, "Coruja mascote aprovando o acerto", true);
+    }
+    state.mascotTimer = setTimeout(function () {
+      restoreContextMascot();
+    }, durationMs || 2400);
+  }
+
   function setOwlMessage(text) {
     var bubble = document.getElementById("owl-speech-text");
     if (bubble) bubble.textContent = text;
   }
 
-  function updateScoreboard() {
+  function updateScoreboard(toastText) {
     var scoreEl = document.getElementById("game-score");
     var streakEl = document.getElementById("game-streak");
-    if (scoreEl) scoreEl.textContent = String(state.score);
+    var xpToast = document.getElementById("game-xp-toast");
+    if (scoreEl) scoreEl.textContent = String(state.xp);
     if (streakEl) streakEl.textContent = String(state.streak);
+    if (xpToast) {
+      if (toastText) {
+        xpToast.textContent = toastText;
+        xpToast.classList.remove("d-none");
+      } else {
+        xpToast.classList.add("d-none");
+      }
+    }
   }
 
-  function registerHit(msg) {
-    state.score += 10;
+  function spawnCelebration(isTrophy) {
+    var board = document.getElementById("game-board-wrapper");
+    var confettiLayer = document.getElementById("game-confetti-layer");
+
+    if (board && !prefersReducedMotion()) {
+      board.classList.remove("board-stage--hit");
+      void board.offsetWidth;
+      board.classList.add("board-stage--hit");
+    }
+
+    if (!confettiLayer || prefersReducedMotion()) return;
+
+    var symbols = isTrophy ? ["★", "✦", "★", "●", "✦"] : ["★", "✦", "●"];
+    var colors = ["#f3df7c", "#a7d7b8", "#ffffff", "#ffb703", "#64dfdf"];
+    var count = isTrophy ? 20 : 12;
+
+    for (var i = 0; i < count; i++) {
+      var el = document.createElement("span");
+      el.className = "confetti-piece";
+      el.textContent = symbols[i % symbols.length];
+      el.style.color = colors[i % colors.length];
+      el.style.left = randInt(18, 82) + "%";
+      el.style.setProperty("--dx", randInt(-110, 110) + "px");
+      el.style.setProperty("--dy", randInt(60, 180) + "px");
+      el.style.setProperty("--rot", randInt(-220, 220) + "deg");
+      confettiLayer.appendChild(el);
+      (function (node) {
+        setTimeout(function () {
+          if (node.parentNode) node.parentNode.removeChild(node);
+        }, 1150);
+      })(el);
+    }
+  }
+
+  function registerHit(msg, options) {
+    var opts = options || {};
+    var gained = opts.xpGain || 10;
+    state.xp += gained;
     state.streak += 1;
-    updateScoreboard();
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+    var isTrophy = Boolean(opts.isRoundComplete) || (state.streak > 0 && state.streak % 3 === 0);
+    var toast = "+" + gained + " XP" + (state.streak >= 2 ? " · Combo ×" + state.streak + "!" : "");
+
+    updateScoreboard(toast);
     setOwlMessage(msg || "Muito bem! Você acertou!");
+    showTemporaryMascot(isTrophy ? "trofeu" : "aprovado", isTrophy ? 3200 : 2200);
+    spawnCelebration(isTrophy);
+    playSound(isTrophy ? "fanfare" : "hit");
   }
 
   function registerMiss(msg) {
     state.streak = 0;
-    updateScoreboard();
+    updateScoreboard("");
     setOwlMessage(msg || "Quase lá! Tente mais uma vez com calma.");
+    playSound("miss");
   }
 
   function renderVisualDots(count, crossed) {
@@ -179,45 +395,78 @@
   }
 
   // ========================================================================
-  // 2. Ligar os Pontos
+  // 2. Ligar os Pontos (Corrigido — zero sobreposição, traço ordenado, 100% visível)
   // ========================================================================
   function renderLigarPontos(stage) {
     var puzzle = DOT_PUZZLES[state.dotPuzzleIndex % DOT_PUZZLES.length];
     var pts = puzzle.points;
+    var completed = state.dotNextStep >= pts.length;
+
+    // Guia pontilhado sutil para orientação espacial
+    var guideLinesHtml = "";
+    for (var g = 1; g < pts.length; g++) {
+      guideLinesHtml +=
+        '<line x1="' + pts[g - 1].x + '" y1="' + pts[g - 1].y + '" x2="' + pts[g].x + '" y2="' + pts[g].y + '" stroke="rgba(255,255,255,0.18)" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round" />';
+    }
+    if (puzzle.closeLoop && pts.length > 2) {
+      guideLinesHtml +=
+        '<line x1="' + pts[pts.length - 1].x + '" y1="' + pts[pts.length - 1].y + '" x2="' + pts[0].x + '" y2="' + pts[0].y + '" stroke="rgba(255,255,255,0.18)" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round" />';
+    }
+
+    // Traços confirmados em giz amarelo brilhante
     var linesHtml = "";
     for (var i = 1; i < state.dotNextStep; i++) {
       linesHtml +=
-        '<line x1="' + pts[i - 1].x + '" y1="' + pts[i - 1].y + '" x2="' + pts[i].x + '" y2="' + pts[i].y + '" stroke="#f3df7c" stroke-width="6" stroke-linecap="round" />';
+        '<line x1="' + pts[i - 1].x + '" y1="' + pts[i - 1].y + '" x2="' + pts[i].x + '" y2="' + pts[i].y + '" stroke="#f3df7c" stroke-width="7" stroke-linecap="round" />';
+    }
+    if (completed && puzzle.closeLoop && pts.length > 2) {
+      linesHtml +=
+        '<line x1="' + pts[pts.length - 1].x + '" y1="' + pts[pts.length - 1].y + '" x2="' + pts[0].x + '" y2="' + pts[0].y + '" stroke="#f3df7c" stroke-width="7" stroke-linecap="round" />';
     }
 
-    var buttonsHtml = pts
-      .map(function (pt, idx) {
+    // Renderizar pontos ordenando o próximo alvo por cima (z-order SVG)
+    var orderedIndices = pts.map(function (_p, idx) { return idx; });
+    orderedIndices.sort(function (a, b) {
+      var pa = a === state.dotNextStep ? 2 : a < state.dotNextStep ? 0 : 1;
+      var pb = b === state.dotNextStep ? 2 : b < state.dotNextStep ? 0 : 1;
+      return pa - pb;
+    });
+
+    var buttonsHtml = orderedIndices
+      .map(function (idx) {
+        var pt = pts[idx];
         var done = idx < state.dotNextStep;
         var isNext = idx === state.dotNextStep;
         var fill = done ? "#a7d7b8" : isNext ? "#f3df7c" : "#ffffff";
+        var pulseRing = isNext
+          ? '<circle cx="' + pt.x + '" cy="' + pt.y + '" r="22" fill="none" stroke="#f3df7c" stroke-width="2.5" class="dot-next-ring" />'
+          : "";
         return (
-          '<g class="dot-node" data-idx="' + idx + '" tabindex="0" role="button" aria-label="Ponto ' + (idx + 1) + '" style="cursor:pointer;">' +
-          '  <circle cx="' + pt.x + '" cy="' + pt.y + '" r="' + (isNext ? 16 : 13) + '" fill="' + fill + '" stroke="#17211b" stroke-width="3" />' +
-          '  <text x="' + pt.x + '" y="' + (pt.y + 5) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#17211b">' + (idx + 1) + "</text>" +
+          '<g class="dot-node" data-idx="' + idx + '" tabindex="0" role="button" aria-label="Ponto ' + (idx + 1) + (isNext ? " (próximo)" : "") + '" style="cursor:pointer;">' +
+          pulseRing +
+          '  <circle cx="' + pt.x + '" cy="' + pt.y + '" r="' + (isNext ? 16 : 14) + '" fill="' + fill + '" stroke="#17211b" stroke-width="3" />' +
+          '  <text x="' + pt.x + '" y="' + (pt.y + 5) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#17211b">' + (idx + 1) + "</text>" +
           "</g>"
         );
       })
       .join("");
 
-    var completed = state.dotNextStep >= pts.length;
-
     stage.innerHTML =
       '<div class="text-center">' +
-      '  <h2 class="h4 fw-bold mb-1">Ligar os Pontos — ' + puzzle.title + "</h2>" +
+      '  <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mb-1">' +
+      '    <h2 class="h4 fw-bold mb-0">Ligar os Pontos — ' + puzzle.title + "</h2>" +
+      '    <span class="badge text-bg-light text-dark">' + (state.dotPuzzleIndex + 1) + "/" + DOT_PUZZLES.length + "</span>" +
+      "  </div>" +
       '  <p class="small text-white-50 mb-3">' + puzzle.hint + "</p>" +
       '  <div class="d-flex justify-content-center mb-3">' +
-      '    <svg viewBox="0 0 320 220" class="dot-board-svg" role="img" aria-label="Quadro de ligar os pontos: ' + puzzle.title + '">' +
+      '    <svg viewBox="0 0 340 230" class="dot-board-svg" role="img" aria-label="Quadro de ligar os pontos: ' + puzzle.title + '">' +
+      guideLinesHtml +
       linesHtml +
       buttonsHtml +
       "    </svg>" +
       "  </div>" +
       (completed
-        ? '<button type="button" class="btn btn-light text-success fw-bold" id="btn-next-dot">Próximo desenho →</button>'
+        ? '<div class="d-flex flex-wrap justify-content-center gap-2"><button type="button" class="btn btn-light text-success fw-bold" id="btn-next-dot">Próximo desenho →</button><button type="button" class="btn btn-outline-light btn-sm" id="btn-retry-dot">Refazer</button></div>'
         : '<div class="small">Próximo ponto: <strong style="color: var(--chalk-accent);">' + (state.dotNextStep + 1) + "</strong> de " + pts.length + "</div>") +
       "</div>";
 
@@ -227,13 +476,17 @@
         if (idx === state.dotNextStep) {
           state.dotNextStep += 1;
           if (state.dotNextStep >= pts.length) {
-            registerHit("Incrível! Você completou o desenho: " + puzzle.title + "!");
+            registerHit("Incrível! Você completou o desenho: " + puzzle.title + "!", {
+              xpGain: 25,
+              isRoundComplete: true
+            });
           } else {
-            setOwlMessage("Ótimo! Agora clique no ponto " + (state.dotNextStep + 1) + ".");
+            playSound("hit");
+            setOwlMessage("Ótimo! Ponto " + state.dotNextStep + " ligado. Agora clique no ponto " + (state.dotNextStep + 1) + ".");
           }
           renderLigarPontos(stage);
         } else if (idx > state.dotNextStep) {
-          registerMiss("Ops! Vamos na ordem: procure o ponto " + (state.dotNextStep + 1) + ".");
+          registerMiss("Vamos na ordem! Procure o ponto " + (state.dotNextStep + 1) + " destacado em amarelo.");
         }
       }
       node.addEventListener("click", handlePick);
@@ -250,14 +503,23 @@
       nextBtn.addEventListener("click", function () {
         state.dotPuzzleIndex = (state.dotPuzzleIndex + 1) % DOT_PUZZLES.length;
         state.dotNextStep = 0;
-        setOwlMessage("Novo desafio de ligar os pontos! Comece pelo número 1.");
+        restoreContextMascot();
+        setOwlMessage("Novo desafio de ligar os pontos! Comece clicando no ponto 1.");
+        renderLigarPontos(stage);
+      });
+    }
+    var retryBtn = document.getElementById("btn-retry-dot");
+    if (retryBtn) {
+      retryBtn.addEventListener("click", function () {
+        state.dotNextStep = 0;
+        restoreContextMascot();
         renderLigarPontos(stage);
       });
     }
   }
 
   // ========================================================================
-  // 3. Números em Sequência (Figs. 36 e 37 do Readme.pdf)
+  // 3. Números em Sequência
   // ========================================================================
   function setupSequenceRound() {
     var sizes = state.level === "fund1" ? [4, 6, 8] : [6, 8, 10];
@@ -318,8 +580,12 @@
         if (chosen === target) {
           state.seqPlaced.push(chosen);
           if (state.seqPlaced.length === state.seqExpected.length) {
-            registerHit("Sequência perfeita! Você colocou todos os números em ordem!");
+            registerHit("Sequência perfeita! Você colocou todos os números em ordem!", {
+              xpGain: 25,
+              isRoundComplete: true
+            });
           } else {
+            playSound("hit");
             setOwlMessage("Acertou o " + chosen + "! Qual número vem depois?");
           }
           renderSequencia(stage);
@@ -334,6 +600,7 @@
       nextBtn.addEventListener("click", function () {
         state.seqRound += 1;
         setupSequenceRound();
+        restoreContextMascot();
         setOwlMessage("Agora com mais números! Vamos colocar em ordem crescente.");
         renderSequencia(stage);
       });
@@ -342,6 +609,7 @@
     if (resetBtn) {
       resetBtn.addEventListener("click", function () {
         setupSequenceRound();
+        restoreContextMascot();
         renderSequencia(stage);
       });
     }
@@ -469,7 +737,10 @@
         var val = Number(btn.getAttribute("data-val"));
         if (val === op.answer) {
           op.solved = true;
-          registerHit("Excelente! " + op.a + " " + op.symbol + " " + op.b + " = " + op.answer + "!");
+          registerHit("Excelente! " + op.a + " " + op.symbol + " " + op.b + " = " + op.answer + "!", {
+            xpGain: 15,
+            isRoundComplete: false
+          });
           renderOperacao(stage, kind);
         } else {
           btn.classList.remove("btn-light");
@@ -483,6 +754,7 @@
     if (nextBtn) {
       nextBtn.addEventListener("click", function () {
         generateOperation(kind);
+        restoreContextMascot();
         setOwlMessage("Vamos resolver a próxima conta!");
         renderOperacao(stage, kind);
       });
@@ -511,7 +783,19 @@
   function initGamesPage() {
     if (!document.getElementById("game-board-stage")) return;
 
-    // Suporte a ?atividade=adicao (etc.) via query string
+    loadSoundPref();
+    updateSoundButton();
+
+    var soundBtn = document.getElementById("btn-toggle-sound");
+    if (soundBtn) {
+      soundBtn.addEventListener("click", function () {
+        state.soundEnabled = !state.soundEnabled;
+        saveSoundPref();
+        updateSoundButton();
+        if (state.soundEnabled) playSound("hit");
+      });
+    }
+
     var params = new URLSearchParams(global.location.search);
     var requested = params.get("atividade");
     var allowed = ["numeros", "ligar-pontos", "sequencia", "adicao", "subtracao", "multiplicacao", "divisao"];
@@ -525,6 +809,7 @@
         state.currentOp = null;
         if (state.activity === "sequencia") setupSequenceRound();
         if (state.activity === "ligar-pontos") state.dotNextStep = 0;
+        restoreContextMascot();
         setOwlMessage("Atividade selecionada! Vamos praticar no seu ritmo.");
         renderCurrentActivity();
       });
@@ -541,6 +826,7 @@
         });
         state.currentOp = null;
         setupSequenceRound();
+        restoreContextMascot();
         setOwlMessage(
           state.level === "fund1"
             ? "Modo Ensino Fundamental I ativado (apoio visual e unidades)."
@@ -550,7 +836,6 @@
       });
     });
 
-    // Navegação por setas na atividade "Conhecendo os Números" (GDD seção 6)
     document.addEventListener("keydown", function (ev) {
       if (state.activity !== "numeros") return;
       if (ev.key === "ArrowLeft") {
@@ -562,7 +847,8 @@
       }
     });
 
-    updateScoreboard();
+    updateScoreboard("");
+    restoreContextMascot();
     renderCurrentActivity();
   }
 

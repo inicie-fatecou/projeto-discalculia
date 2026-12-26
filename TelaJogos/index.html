@@ -14,7 +14,7 @@
     <nav class="navbar navbar-expand-lg site-navbar sticky-top" aria-label="Navegação principal">
       <div class="container">
         <a class="navbar-brand" href="../TelaHome/index.html">
-          <img src="../assets/img/sprites/livro-verde.png" alt="" class="brand-badge-sprite pixel-art" aria-hidden="true">
+          <img src="../assets/img/brand/coruja-cabecalho.png" alt="Logo Coruja Discalculando" class="brand-badge-sprite pixel-art">
           <span>Discalculando</span>
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarPrincipal" aria-controls="navbarPrincipal" aria-expanded="false" aria-label="Alternar menu de navegação">
@@ -71,8 +71,11 @@
             <button type="button" class="btn btn-brand btn-sm" data-level="fund1" aria-pressed="true">Fundamental I</button>
             <button type="button" class="btn btn-outline-brand btn-sm" data-level="fund2" aria-pressed="false">Fundamental II</button>
           </div>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-toggle-sound" aria-pressed="true" title="Ativar ou silenciar sons de feedback">
+            <span aria-hidden="true">🔊</span> Som ligado
+          </button>
           <div class="badge text-bg-light border text-dark py-2 px-3">
-            Pontos: <strong id="game-score">0</strong> · Sequência: <strong id="game-streak">0</strong>
+            XP: <strong id="game-score">0</strong> · Combo: <strong id="game-streak">0</strong>
           </div>
         </div>
       </div>
@@ -118,11 +121,15 @@
 
       <!-- Palco Lousa Interativa -->
       <section class="col-lg-8" aria-label="Lousa interativa da atividade">
-        <div class="board-stage">
+        <div class="board-stage" id="game-board-wrapper">
+          <div id="game-confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+          <div class="d-flex justify-content-end mb-1" style="min-height: 28px;">
+            <span id="game-xp-toast" class="xp-toast d-none" aria-live="polite"></span>
+          </div>
           <div id="game-board-stage" class="py-2"></div>
 
           <div class="owl-coach-box" role="status" aria-live="polite">
-            <img src="../assets/img/sprites/coruja-mascote.png" alt="Coruja mascote incentivando o aluno">
+            <img id="owl-coach-img" src="../assets/img/sprites/coruja-geometria.png" alt="Coruja mascote incentivando o aluno" class="mascote-coach-img pixel-art">
             <div class="small">
               <div class="fw-bold" style="color: var(--chalk-accent);">Coruja Discalculando diz:</div>
               <div id="owl-speech-text">Olá! Escolha uma atividade ao lado e pratique no seu ritmo. Você consegue!</div>
