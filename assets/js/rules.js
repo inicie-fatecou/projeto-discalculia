@@ -1,6 +1,7 @@
 /* ==========================================================================
-   Discalculando — Camada de Regras de Negócio (assets/js/rules.js)
-   Implementa RN01 a RN08 conforme docs/CONTEXTO.md e Apêndice 2 do Readme.pdf:
+   Discalculando — Regras de Negócio e Controle de Acesso (assets/js/rules.js)
+   Etapa 4 — Conformidade completa com RF01–RF09 e RN01–RN08 (Apêndice 2):
+   - RBAC por perfil (administrador, prefeitura, escola, professor, aluno)
    - RN01: Troca obrigatória de senha no 1º acesso da Prefeitura
    - RN02: Vínculo obrigatório de Escola a uma Prefeitura existente e ativa
    - RN03: Relacionamento N:N de Professor com múltiplas Escolas
@@ -71,6 +72,215 @@
     return String(num).padStart(4, "0");
   }
 
+  // ========================================================================
+  // RBAC — Controle de Acesso por Perfil (RF01 a RF09)
+  // ========================================================================
+  function getPrefeituraSchoolIds(prefeituraId) {
+    return App.storage
+      .list("escolas", { includeInactive: true })
+      .filter(function (e) {
+        return e.prefeituraId === prefeituraId;
+      })
+      .map(function (e) {
+        return e.id;
+      });
+  }
+
+  function isRecordInScope(entity, record, session) {
+    if (!session) return false;
+    if (session.perfil === "administrador") return true;
+    if (!record) return true;
+
+    if (session.perfil === "prefeitura") {
+      if (entity === "prefeituras") return record.id === session.id;
+      if (entity === "escolas") return record.prefeituraId === session.id;
+      if (entity === "professores") {
+        var escIds = getPrefeituraSchoolIds(session.id);
+        return Array.isArray(record.escolaIds) && record.escolaIds.some(function (id) {
+          return escIds.indexOf(id) !== -1;
+        });
+      }
+      if (entity === "alunos") {
+        if (record.prefeituraId === session.id) return true;
+        var escIdsAlu = getPrefeituraSchoolIds(session.id);
+        return escIdsAlu.indexOf(record.escolaId) !== -1;
+      }
+    }
+
+    if (session.perfil === "escola") {
+      if (entity === "escolas") return record.id === session.id;
+      if (entity === "professores") {
+        return Array.isArray(record.escolaIds) && record.escolaIds.indexOf(session.id) !== -1;
+      }
+      if (entity === "alunos") return record.escolaId === session.id;
+      return false;
+    }
+
+    if (session.perfil === "professor") {
+      if (entity === "alunos") {
+        if (record.professorId === session.id) return true;
+        var prof = App.storage.getById("professores", session.id);
+        return Boolean(prof && Array.isArray(prof.escolaIds) && prof.escolaIds.indexOf(record.escolaId) !== -1);
+      }
+      return false;
+    }
+
+    return false;
+  }
+
+  function canPerform(entity, action, record, explicitSession) {
+    var session = explicitSession !== undefined ? explicitSession : App.storage.getSession();
+
+    if (!session) {
+      return {
+        allowed: false,
+        requiresLogin: true,
+        reason: "Faça login (RF01) para acessar as funções de cadastro e gestão deste módulo."
+      };
+    }
+
+    var role = session.perfil;
+
+    if (role === "administrador") {
+      return { allowed: true };
+    }
+
+    if (entity === "dashboard") {
+      if (role === "aluno") {
+        return {
+          allowed: false,
+          redirectToGames: true,
+          reason: "O perfil Aluno acessa diretamente a área de Jogos e sua evolução pessoal."
+        };
+      }
+      return { allowed: true };
+    }
+
+    if (entity === "perfil") {
+      return { allowed: true };
+    }
+
+    if (entity === "portability") {
+      if (action === "export") {
+        if (role === "prefeitura" || role === "escola") return { allowed: true };
+        return {
+          allowed: false,
+          reason: "A exportação de backup está disponível para Administrador, Prefeitura ou Escola."
+        };
+      }
+      if (action === "import") {
+        if (role === "prefeitura") return { allowed: true };
+        return {
+          allowed: false,
+          reason: "Somente Administrador ou Prefeitura podem importar e sobrescrever a base JSON (RNF05/RNF07)."
+        };
+      }
+    }
+
+    if (role === "aluno") {
+      return {
+        allowed: false,
+        reason: "O perfil Aluno possui acesso exclusivo à área de Jogos, sem permissões administrativas de cadastro (RF01)."
+      };
+    }
+
+    if (role === "prefeitura") {
+      if (entity === "prefeituras") {
+        if (action === "create") {
+          return {
+            allowed: false,
+            reason: "Cada prefeitura possui acesso somente à própria conta (RF02). Novas prefeituras são provisionadas pelo Administrador."
+          };
+        }
+        if (record && !isRecordInScope("prefeituras", record, session)) {
+          return { allowed: false, reason: "A Prefeitura só pode gerenciar o próprio cadastro (RF02/RF03)." };
+        }
+        return { allowed: true };
+      }
+      if (entity === "escolas") {
+        if (record && !isRecordInScope("escolas", record, session)) {
+          return { allowed: false, reason: "A Prefeitura só pode gerenciar escolas vinculadas a ela (RF04/RF05)." };
+        }
+        return { allowed: true };
+      }
+      if (entity === "professores" || entity === "alunos") {
+        if (action === "view") return { allowed: true };
+        return {
+          allowed: false,
+          reason:
+            entity === "professores"
+              ? "A Prefeitura pode consultar professores da sua rede (RF03), mas o cadastro/manutenção é feito pela Escola (RF06/RF07)."
+              : "A Prefeitura pode consultar alunos da sua rede (RF03), mas o cadastro/manutenção é feito pelo Professor (RF08/RF09)."
+        };
+      }
+    }
+
+    if (role === "escola") {
+      if (entity === "prefeituras") {
+        return {
+          allowed: false,
+          reason: "O perfil Escola não possui acesso ao módulo de Prefeituras (RF02/RF05)."
+        };
+      }
+      if (entity === "escolas") {
+        if (action === "view") return { allowed: true };
+        return {
+          allowed: false,
+          reason: "O cadastro e manutenção de Escolas são realizados pela Prefeitura (RF04/RF05)."
+        };
+      }
+      if (entity === "professores") {
+        if (record && !isRecordInScope("professores", record, session)) {
+          return { allowed: false, reason: "A Escola só pode gerenciar professores vinculados à sua unidade (RF06/RF07)." };
+        }
+        return { allowed: true };
+      }
+      if (entity === "alunos") {
+        if (record && !isRecordInScope("alunos", record, session)) {
+          return { allowed: false, reason: "A Escola só pode acessar alunos matriculados em sua unidade (RF05/RF08)." };
+        }
+        return { allowed: true };
+      }
+    }
+
+    if (role === "professor") {
+      if (entity === "alunos") {
+        if (record && !isRecordInScope("alunos", record, session)) {
+          return { allowed: false, reason: "O Professor só pode gerenciar alunos vinculados às suas turmas/escolas (RF08/RF09)." };
+        }
+        return { allowed: true };
+      }
+      return {
+        allowed: false,
+        reason: "Conforme RF06/RF08, o perfil Professor tem acesso administrativo apenas ao módulo de Alunos."
+      };
+    }
+
+    return { allowed: false, reason: "Perfil sem permissão para esta operação." };
+  }
+
+  function getRoleCapabilities(session) {
+    var entities = ["prefeituras", "escolas", "professores", "alunos"];
+    var caps = {};
+    entities.forEach(function (ent) {
+      caps[ent] = {
+        view: canPerform(ent, "view", null, session).allowed,
+        create: canPerform(ent, "create", null, session).allowed,
+        update: canPerform(ent, "update", null, session).allowed,
+        inactivate: canPerform(ent, "inactivate", null, session).allowed,
+        delete: canPerform(ent, "delete", null, session).allowed
+      };
+    });
+    caps.portability = {
+      export: canPerform("portability", "export", null, session).allowed,
+      import: canPerform("portability", "import", null, session).allowed
+    };
+    caps.dashboard = {
+      view: canPerform("dashboard", "view", null, session).allowed
+    };
+    return caps;
+  }
+
   // RN06 — Geração determinística e única de número de inscrição
   function generateRegistrationNumber(entity) {
     var prefix = PREFIX_BY_ENTITY[entity] || "REG";
@@ -102,13 +312,167 @@
     });
   }
 
+  // Listagem ordenada alfabeticamente (RN07) respeitando escopo do perfil logado (RF01–RF09)
+  function listVisible(entity, options) {
+    var session = App.storage.getSession();
+    var perm = canPerform(entity, "view", null, session);
+    if (!perm.allowed) return [];
+    var items = listSorted(entity, options);
+    if (session.perfil === "administrador") return items;
+    return items.filter(function (rec) {
+      return isRecordInScope(entity, rec, session);
+    });
+  }
+
+  // Partidas de jogo visíveis conforme RBAC (ordenadas da mais recente para a mais antiga)
+  function listVisibleGameSessions() {
+    var session = App.storage.getSession();
+    if (!session) return [];
+    var all = App.storage.list("gameSessions", { includeInactive: true });
+
+    var filtered;
+    if (session.perfil === "administrador") {
+      filtered = all;
+    } else if (session.perfil === "aluno") {
+      filtered = all.filter(function (gs) {
+        return gs.alunoId === session.id || normalizeLogin(gs.usuarioLogin) === normalizeLogin(session.login);
+      });
+    } else {
+      var visibleAlunoIds = listVisible("alunos", { includeInactive: true }).map(function (a) {
+        return a.id;
+      });
+      filtered = all.filter(function (gs) {
+        return (
+          (gs.alunoId && visibleAlunoIds.indexOf(gs.alunoId) !== -1) ||
+          normalizeLogin(gs.usuarioLogin) === normalizeLogin(session.login)
+        );
+      });
+    }
+
+    return filtered.sort(function (a, b) {
+      return String(b.timestamp || "").localeCompare(String(a.timestamp || ""));
+    });
+  }
+
+  // Atualização de dados permitidos do próprio usuário logado (respeitando RN05)
+  function updateOwnProfile(payload) {
+    var session = App.storage.getSession();
+    if (!session) {
+      return { ok: false, errors: { _form: "Faça login para editar sua conta." } };
+    }
+    if (!session.entity) {
+      return {
+        ok: false,
+        errors: { _form: "A conta Administrador de demonstração possui dados fixos em memória." }
+      };
+    }
+
+    var record = App.storage.getById(session.entity, session.id);
+    if (!record) {
+      return { ok: false, errors: { _form: "Registro da conta não encontrado." } };
+    }
+
+    if (session.perfil === "prefeitura") {
+      var mergedPref = Object.assign({}, record, {
+        nome: payload.nome !== undefined ? payload.nome : record.nome,
+        funcionarioResponsavel: payload.funcionarioResponsavel !== undefined ? payload.funcionarioResponsavel : record.funcionarioResponsavel,
+        email: payload.email !== undefined ? payload.email : record.email,
+        telefone: payload.telefone !== undefined ? payload.telefone : record.telefone,
+        endereco: payload.endereco !== undefined ? payload.endereco : record.endereco,
+        cidade: payload.cidade !== undefined ? payload.cidade : record.cidade,
+        estado: payload.estado !== undefined ? payload.estado : record.estado,
+        cep: payload.cep !== undefined ? payload.cep : record.cep,
+        cnpj: payload.cnpj !== undefined ? payload.cnpj : record.cnpj,
+        login: payload.login !== undefined ? payload.login : record.login
+      });
+      var resPref = savePrefeitura(mergedPref, record.id);
+      if (resPref.ok) {
+        App.storage.setSession(Object.assign({}, session, { nome: resPref.record.nome, email: resPref.record.email }));
+      }
+      return resPref;
+    }
+
+    var errors = {};
+    var email = normalizeLogin(payload.email);
+    var telefone = normalizeText(payload.telefone);
+    var endereco = normalizeText(payload.endereco);
+    var cidade = normalizeText(payload.cidade);
+    var estado = normalizeText(payload.estado || record.estado || "SP").toUpperCase();
+
+    if (session.perfil === "escola") {
+      if (payload.cnpj && onlyDigits(payload.cnpj) !== onlyDigits(record.cnpj)) {
+        errors.cnpj = "O CNPJ não pode ser alterado após o cadastro (RN05).";
+      }
+      if (payload.login && normalizeLogin(payload.login) !== normalizeLogin(record.login)) {
+        errors.login = "O login não pode ser alterado após o cadastro (RN05).";
+      }
+      var respEsc = normalizeText(payload.funcionarioResponsavel);
+      var cepEsc = normalizeText(payload.cep);
+      if (!respEsc) errors.funcionarioResponsavel = "Informe o funcionário responsável.";
+      if (!isValidEmail(email)) errors.email = "Informe um e-mail válido.";
+      if (!isValidPhone(telefone)) errors.telefone = "Informe um telefone válido com DDD.";
+      if (!endereco) errors.endereco = "Informe o endereço.";
+      if (!cidade) errors.cidade = "Informe a cidade.";
+      if (!isValidCEP(cepEsc)) errors.cep = "Informe um CEP válido com 8 dígitos.";
+      if (Object.keys(errors).length > 0) return { ok: false, errors: errors };
+
+      var updEsc = App.storage.update("escolas", record.id, {
+        funcionarioResponsavel: respEsc,
+        email: email,
+        telefone: telefone,
+        endereco: endereco,
+        cidade: cidade,
+        estado: estado,
+        cep: cepEsc
+      });
+      App.storage.setSession(Object.assign({}, session, { email: updEsc.email }));
+      return { ok: true, record: updEsc, message: "Dados da escola atualizados com sucesso." };
+    }
+
+    if (session.perfil === "professor") {
+      if (payload.nome && normalizeText(payload.nome).toLowerCase() !== normalizeText(record.nome).toLowerCase()) {
+        errors.nome = "O nome do professor é imutável (RN05).";
+      }
+      if (payload.matricula && normalizeMatricula(payload.matricula) !== normalizeMatricula(record.matricula)) {
+        errors.matricula = "A matrícula do professor é imutável (RN05).";
+      }
+      var serie = normalizeText(payload.serieLeciona);
+      if (!serie) errors.serieLeciona = "Informe a(s) série(s) em que leciona.";
+      if (!isValidEmail(email)) errors.email = "Informe um e-mail válido.";
+      if (!isValidPhone(telefone)) errors.telefone = "Informe um telefone válido com DDD.";
+      if (!endereco) errors.endereco = "Informe o endereço.";
+      if (!cidade) errors.cidade = "Informe a cidade.";
+      if (Object.keys(errors).length > 0) return { ok: false, errors: errors };
+
+      var updProf = App.storage.update("professores", record.id, {
+        serieLeciona: serie,
+        email: email,
+        telefone: telefone,
+        endereco: endereco,
+        cidade: cidade,
+        estado: estado
+      });
+      App.storage.setSession(Object.assign({}, session, { email: updProf.email }));
+      return { ok: true, record: updProf, message: "Dados do professor atualizados com sucesso." };
+    }
+
+    if (session.perfil === "aluno") {
+      return {
+        ok: false,
+        errors: { _form: "Conforme RF08/RF09, os dados cadastrais do aluno são mantidos pelo professor responsável." }
+      };
+    }
+
+    return { ok: false, errors: { _form: "Perfil não suportado para edição." } };
+  }
+
   // RN04 — Checagem de unicidade de login em todas as entidades autenticáveis
   function isLoginTaken(login, ignoreEntity, ignoreId) {
     var norm = normalizeLogin(login);
     if (!norm) return false;
     if (norm === DEMO_ADMIN.login) return true;
 
-    var entities = ["prefeituras", "escolas", "professores"];
+    var entities = ["prefeituras", "escolas", "professores", "alunos"];
     for (var i = 0; i < entities.length; i++) {
       var ent = entities[i];
       var items = App.storage.list(ent, { includeInactive: true });
@@ -154,7 +518,7 @@
   }
 
   // ========================================================================
-  // Autenticação, RN01 (Troca de senha no 1º acesso) e RF01 (Recuperação)
+  // Autenticação (RF01), RN01 (Troca 1º acesso) e Recuperação de Senha
   // ========================================================================
   function findAccountByLoginOrEmail(identifier) {
     var norm = normalizeLogin(identifier);
@@ -164,19 +528,22 @@
       return Object.assign({}, DEMO_ADMIN);
     }
 
-    var entities = ["prefeituras", "escolas", "professores"];
+    var entities = ["prefeituras", "escolas", "professores", "alunos"];
     for (var i = 0; i < entities.length; i++) {
       var ent = entities[i];
       var items = App.storage.list(ent, { includeInactive: true });
       for (var j = 0; j < items.length; j++) {
         var item = items[j];
-        if (normalizeLogin(item.login) === norm || normalizeLogin(item.email) === norm) {
+        var matchLogin = normalizeLogin(item.login) === norm;
+        var matchEmail = item.email && normalizeLogin(item.email) === norm;
+        var matchMat = ent === "alunos" && normalizeLogin(item.matricula) === norm;
+        if (matchLogin || matchEmail || matchMat) {
           return {
             id: item.id,
             nome: item.nome,
-            login: item.login,
-            email: item.email,
-            senha: item.senha,
+            login: item.login || normalizeLogin(item.matricula),
+            email: item.email || item.emailResponsavel || "",
+            senha: item.senha || "aluno123",
             perfil: item.perfil || ent.slice(0, -1),
             entity: ent,
             ativo: item.ativo !== false,
@@ -191,7 +558,7 @@
   function authenticate(identifier, password) {
     var account = findAccountByLoginOrEmail(identifier);
     if (!account) {
-      return { ok: false, error: "Usuário ou e-mail não encontrado." };
+      return { ok: false, error: "Usuário, matrícula ou e-mail não encontrado." };
     }
     if (account.ativo === false) {
       return { ok: false, error: "Este cadastro está inativo. Contate o responsável pelo sistema." };
@@ -243,7 +610,7 @@
       return { ok: false, error: "A nova senha deve ter no mínimo 6 caracteres." };
     }
     if (String(newPassword) === String(record.senha)) {
-      return { ok: false, error: "A nova senha deve ser diferente da senha provisória (RN01)." };
+      return { ok: false, error: "A nova senha deve ser diferente da senha anterior (RN01)." };
     }
     if (String(newPassword) !== String(confirmPassword)) {
       return { ok: false, error: "A confirmação da nova senha não confere." };
@@ -258,7 +625,7 @@
       id: record.id,
       nome: record.nome,
       login: record.login,
-      email: record.email,
+      email: record.email || "",
       perfil: record.perfil || entity.slice(0, -1),
       entity: entity,
       mustChangePassword: false,
@@ -336,9 +703,15 @@
   }
 
   // ========================================================================
-  // CRUD com Regras — PREFEITURA (RF02/RF03)
+  // CRUD com RBAC e Regras — PREFEITURA (RF02/RF03)
   // ========================================================================
   function savePrefeitura(payload, editId) {
+    var existing = editId ? App.storage.getById("prefeituras", editId) : null;
+    var perm = canPerform("prefeituras", editId ? "update" : "create", existing);
+    if (!perm.allowed) {
+      return { ok: false, errors: { _form: perm.reason }, requiresLogin: perm.requiresLogin };
+    }
+
     var errors = {};
     var nome = normalizeText(payload.nome);
     var cnpj = normalizeText(payload.cnpj);
@@ -362,7 +735,6 @@
     if (!isValidCEP(cep)) errors.cep = "Informe um CEP válido com 8 dígitos.";
 
     if (editId) {
-      var existing = App.storage.getById("prefeituras", editId);
       if (!existing) return { ok: false, errors: { _form: "Prefeitura não encontrada." } };
 
       // RN05 — CNPJ e login imutáveis
@@ -388,7 +760,6 @@
       return { ok: true, record: updated, message: "Prefeitura atualizada com sucesso." };
     }
 
-    // Criação
     if (!isValidCNPJ(cnpj)) {
       errors.cnpj = "Informe um CNPJ válido com 14 dígitos.";
     } else if (isCnpjTaken(cnpj, null, null)) {
@@ -436,9 +807,16 @@
   }
 
   // ========================================================================
-  // CRUD com Regras — ESCOLA (RF04/RF05)
+  // CRUD com RBAC e Regras — ESCOLA (RF04/RF05)
   // ========================================================================
   function saveEscola(payload, editId) {
+    var existing = editId ? App.storage.getById("escolas", editId) : null;
+    var perm = canPerform("escolas", editId ? "update" : "create", existing);
+    if (!perm.allowed) {
+      return { ok: false, errors: { _form: perm.reason }, requiresLogin: perm.requiresLogin };
+    }
+
+    var session = App.storage.getSession();
     var errors = {};
     var nome = normalizeText(payload.nome);
     var cnpj = normalizeText(payload.cnpj);
@@ -455,10 +833,12 @@
 
     if (!nome) errors.nome = "Informe o nome da escola.";
 
-    // RN02 — Vínculo obrigatório com Prefeitura existente e ativa
+    // RN02 — Vínculo obrigatório com Prefeitura existente e ativa (+ escopo da Prefeitura logada)
     var prefeitura = prefeituraId ? App.storage.getById("prefeituras", prefeituraId) : null;
     if (!prefeitura || prefeitura.ativo === false) {
       errors.prefeituraId = "A escola deve ser vinculada a uma prefeitura cadastrada e ativa (RN02).";
+    } else if (session && session.perfil === "prefeitura" && prefeituraId !== session.id) {
+      errors.prefeituraId = "A Prefeitura só pode vincular escolas ao seu próprio município (RF04).";
     }
 
     if (!responsavel) errors.funcionarioResponsavel = "Informe o funcionário responsável ou direção.";
@@ -469,7 +849,6 @@
     if (!isValidCEP(cep)) errors.cep = "Informe um CEP válido com 8 dígitos.";
 
     if (editId) {
-      var existing = App.storage.getById("escolas", editId);
       if (!existing) return { ok: false, errors: { _form: "Escola não encontrada." } };
 
       // RN05 — CNPJ e login imutáveis
@@ -541,9 +920,16 @@
   }
 
   // ========================================================================
-  // CRUD com Regras — PROFESSOR (RF06/RF07, RN03 N:N)
+  // CRUD com RBAC e Regras — PROFESSOR (RF06/RF07, RN03 N:N)
   // ========================================================================
   function saveProfessor(payload, editId) {
+    var existing = editId ? App.storage.getById("professores", editId) : null;
+    var perm = canPerform("professores", editId ? "update" : "create", existing);
+    if (!perm.allowed) {
+      return { ok: false, errors: { _form: perm.reason }, requiresLogin: perm.requiresLogin };
+    }
+
+    var session = App.storage.getSession();
     var errors = {};
     var nome = normalizeText(payload.nome);
     var matricula = normalizeMatricula(payload.matricula);
@@ -570,6 +956,8 @@
     });
     if (filteredEscolas.length === 0) {
       errors.escolaIds = "Selecione ao menos uma escola ativa para vincular o professor (RN03).";
+    } else if (session && session.perfil === "escola" && filteredEscolas.indexOf(session.id) === -1) {
+      errors.escolaIds = "O professor deve estar vinculado ao menos à escola logada (RF06).";
     }
 
     if (!isValidEmail(email)) errors.email = "Informe um e-mail válido.";
@@ -579,7 +967,6 @@
     if (!estado) errors.estado = "Selecione o estado (UF).";
 
     if (editId) {
-      var existing = App.storage.getById("professores", editId);
       if (!existing) return { ok: false, errors: { _form: "Professor não encontrado." } };
 
       // RN05 — Nome e matrícula imutáveis
@@ -653,9 +1040,16 @@
   }
 
   // ========================================================================
-  // CRUD com Regras — ALUNO (RF08/RF09)
+  // CRUD com RBAC e Regras — ALUNO (RF08/RF09)
   // ========================================================================
   function saveAluno(payload, editId) {
+    var existing = editId ? App.storage.getById("alunos", editId) : null;
+    var perm = canPerform("alunos", editId ? "update" : "create", existing);
+    if (!perm.allowed) {
+      return { ok: false, errors: { _form: perm.reason }, requiresLogin: perm.requiresLogin };
+    }
+
+    var session = App.storage.getSession();
     var errors = {};
     var nome = normalizeText(payload.nome);
     var matricula = normalizeMatricula(payload.matricula);
@@ -688,8 +1082,11 @@
     var escola = escolaId ? App.storage.getById("escolas", escolaId) : null;
     if (!escola || escola.ativo === false) {
       errors.escolaId = "Selecione uma escola ativa para o aluno.";
-    } else if (!prefeituraId) {
-      prefeituraId = escola.prefeituraId;
+    } else {
+      if (session && session.perfil === "escola" && escolaId !== session.id) {
+        errors.escolaId = "A Escola só pode cadastrar alunos na sua própria unidade (RF08).";
+      }
+      if (!prefeituraId) prefeituraId = escola.prefeituraId;
     }
 
     var professor = professorId ? App.storage.getById("professores", professorId) : null;
@@ -701,11 +1098,10 @@
     if (!cidade) errors.cidade = "Informe a cidade.";
     if (!estado) errors.estado = "Selecione o estado (UF).";
     if (dificuldades.length === 0 && !observacoesDificuldade) {
-      errors.dificuldades = "Selecione ao menos uma dificuldade de aprendizagem ou descreva nas observações.";
+      errors.dificuldades = "Selecione ao menos uma dificuldade do Quadro 1 ou descreva nas observações.";
     }
 
     if (editId) {
-      var existing = App.storage.getById("alunos", editId);
       if (!existing) return { ok: false, errors: { _form: "Aluno não encontrado." } };
 
       // RN05 — Nome e matrícula imutáveis
@@ -763,6 +1159,8 @@
       inscricao: generateRegistrationNumber("alunos"),
       nome: nome,
       matricula: matricula,
+      login: normalizeLogin(matricula),
+      senha: "aluno123",
       dataNascimento: dataNascimento,
       sexo: sexo,
       serie: serie,
@@ -789,24 +1187,23 @@
   }
 
   // ========================================================================
-  // Inativação / Reativação / Exclusão protegida por RN08
+  // Inativação / Reativação / Exclusão protegida por RBAC + RN08
   // ========================================================================
   function toggleStatusWithAuth(entity, id, nextActive, password) {
+    var record = App.storage.getById(entity, id);
+    if (!record) return { ok: false, error: "Registro não encontrado." };
+
+    var perm = canPerform(entity, "inactivate", record);
+    if (!perm.allowed) {
+      return { ok: false, requiresLogin: perm.requiresLogin, error: perm.reason };
+    }
+
     if (!nextActive) {
       var check = verifyActionPassword(password);
       if (!check.ok) return check;
-    } else {
-      var session = App.storage.getSession();
-      if (!session) {
-        return {
-          ok: false,
-          requiresLogin: true,
-          error: "Faça login para reativar cadastros."
-        };
-      }
     }
+
     var updated = App.storage.setActiveStatus(entity, id, nextActive);
-    if (!updated) return { ok: false, error: "Registro não encontrado." };
     return {
       ok: true,
       record: updated,
@@ -815,6 +1212,14 @@
   }
 
   function removeWithAuth(entity, id, password) {
+    var record = App.storage.getById(entity, id);
+    if (!record) return { ok: false, error: "Registro não encontrado." };
+
+    var perm = canPerform(entity, "delete", record);
+    if (!perm.allowed) {
+      return { ok: false, requiresLogin: perm.requiresLogin, error: perm.reason };
+    }
+
     var check = verifyActionPassword(password);
     if (!check.ok) return check;
 
@@ -849,8 +1254,14 @@
     isValidCNPJ: isValidCNPJ,
     isValidCEP: isValidCEP,
     isValidPhone: isValidPhone,
+    canPerform: canPerform,
+    getRoleCapabilities: getRoleCapabilities,
+    isRecordInScope: isRecordInScope,
     generateRegistrationNumber: generateRegistrationNumber,
     listSorted: listSorted,
+    listVisible: listVisible,
+    listVisibleGameSessions: listVisibleGameSessions,
+    updateOwnProfile: updateOwnProfile,
     authenticate: authenticate,
     changePassword: changePassword,
     recoverPassword: recoverPassword,

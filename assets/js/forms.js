@@ -1,10 +1,11 @@
 /* ==========================================================================
-   Discalculando — Camada de Formulários, Máscaras e UI (assets/js/forms.js)
-   Integra storage.js + rules.js nas telas de Login e Cadastros com:
+   Discalculando — Camada de Formulários, Máscaras, RBAC e Portabilidade
+   (assets/js/forms.js — Etapa 4)
    - Máscaras em tempo real (CNPJ, CEP, telefone, matrícula)
-   - Validação acessível em PT-BR com feedback aria-live="polite"
-   - CRUD completo com listagem alfabética (RN07), imutabilidade na edição
-     (RN05), N:N de escolas (RN03) e confirmação por senha (RN08)
+   - Controle de acesso por perfil na UI e submissão (RF01–RF09)
+   - Validação acessível em PT-BR com aria-live="polite"
+   - Catálogo completo do Quadro 1 (Vieira, 2004) em Alunos
+   - Exportação e Importação JSON validada com confirmação (RNF05 / RNF07)
    ========================================================================== */
 
 (function (global) {
@@ -118,6 +119,7 @@
 
     Object.keys(errors || {}).forEach(function (key) {
       var msg = errors[key];
+      if (!msg) return;
       messages.push(msg);
       var selector = (fieldMap && fieldMap[key]) || '[name="' + key + '"]';
       var field = form.querySelector(selector);
@@ -142,29 +144,114 @@
     return messages;
   }
 
+  function setFormDisabled(form, disabled) {
+    if (!form) return;
+    form.querySelectorAll("input, select, textarea, button[type='submit']").forEach(function (el) {
+      if (disabled) {
+        el.setAttribute("data-rbac-locked", "true");
+        el.disabled = true;
+      } else if (el.getAttribute("data-rbac-locked") === "true") {
+        el.removeAttribute("data-rbac-locked");
+        el.disabled = false;
+      }
+    });
+  }
+
+  function renderRbacBanner(entity, form, feedbackEl) {
+    if (!form || !App.rules) return { canView: true, canCreate: true };
+    var session = App.storage.getSession();
+    var viewPerm = App.rules.canPerform(entity, "view", null, session);
+    var createPerm = App.rules.canPerform(entity, "create", null, session);
+
+    var banner = document.getElementById("rbac-page-banner");
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "rbac-page-banner";
+      banner.setAttribute("role", "status");
+      banner.setAttribute("aria-live", "polite");
+      form.parentElement.insertBefore(banner, form);
+    }
+
+    if (!session) {
+      banner.className = "alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3";
+      banner.innerHTML =
+        '<span><strong>Autenticação necessária (RF01):</strong> Faça login com o perfil autorizado para consultar ou alterar registros.</span>' +
+        '<a href="../TelaLogin/main.html" class="btn btn-sm btn-brand">Ir para Login</a>';
+      setFormDisabled(form, true);
+      return { canView: false, canCreate: false };
+    }
+
+    if (!viewPerm.allowed) {
+      banner.className = "alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3";
+      banner.innerHTML =
+        "<span><strong>Acesso restrito (" +
+        escapeHtml(session.perfil) +
+        "):</strong> " +
+        escapeHtml(viewPerm.reason) +
+        "</span>" +
+        '<a href="../TelaRegisterGeral/index.html" class="btn btn-sm btn-outline-danger">Voltar à Central</a>';
+      setFormDisabled(form, true);
+      return { canView: false, canCreate: false };
+    }
+
+    if (!createPerm.allowed) {
+      banner.className = "alert alert-info mb-3";
+      banner.innerHTML =
+        "<strong>Modo restrito para o perfil " +
+        escapeHtml(session.perfil) +
+        ":</strong> " +
+        escapeHtml(createPerm.reason);
+      setFormDisabled(form, true);
+      return { canView: true, canCreate: false };
+    }
+
+    banner.className = "d-none";
+    banner.innerHTML = "";
+    setFormDisabled(form, false);
+    if (feedbackEl && feedbackEl.classList.contains("d-none")) {
+      /* keep hidden */
+    }
+    return { canView: true, canCreate: true };
+  }
+
   // ========================================================================
-  // Sessão na Navbar (todas as páginas)
+  // Sessão na Navbar (clicável -> TelaPerfil) e visibilidade do link Painel
   // ========================================================================
   function initNavbarSession() {
-    var navActions = document.querySelector(".nav-actions");
-    if (!navActions || !App.storage) return;
-
+    if (!App.storage || !App.rules) return;
     var session = App.storage.getSession();
-    if (!session) return;
+    var canDash = Boolean(session) && App.rules.canPerform("dashboard", "view", null, session).allowed;
 
+    document.querySelectorAll("[data-nav-dashboard]").forEach(function (el) {
+      el.classList.toggle("d-none", !canDash);
+    });
+
+    var navActions = document.querySelector(".nav-actions");
+    if (!navActions || !session) return;
+
+    var currentPage = document.body ? document.body.getAttribute("data-page") : "";
+    var isAdmin = session.perfil === "administrador";
+    var pillLabelHtml = isAdmin
+      ? '<span class="session-role-badge">Administrador</span>'
+      : '<span class="session-pill-name">' +
+        escapeHtml(session.login) +
+        '</span><span class="session-role-badge">' +
+        escapeHtml(session.perfil) +
+        "</span>";
+
+    var hubActiveClass = currentPage === "inicio-perfil" ? " active" : "";
     var badge = document.createElement("div");
-    badge.className = "session-pill d-inline-flex align-items-center gap-2";
+    badge.className = "session-pill";
     badge.innerHTML =
-      '<span class="small fw-semibold text-truncate" style="max-width: 170px;" title="' +
+      '<a href="../TelaPerfil/index.html" class="session-pill-link" title="Minha Conta — ' +
       escapeHtml(session.nome) +
-      ' (' +
-      escapeHtml(session.perfil) +
-      ')">' +
-      escapeHtml(session.login) +
-      ' <span class="badge text-bg-success text-uppercase" style="font-size: 0.65rem;">' +
-      escapeHtml(session.perfil) +
-      "</span></span>" +
-      '<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="btn-logout-session">Sair</button>';
+      '">' +
+      pillLabelHtml +
+      "</a>" +
+      '<a href="../TelaInicioPerfil/index.html" class="session-hub-link' +
+      hubActiveClass +
+      '" title="Boas-vindas e atalhos do perfil">Atalhos</a>' +
+      '<button type="button" class="btn session-logout-btn" id="btn-logout-session">Sair</button>';
 
     navActions.innerHTML = "";
     navActions.appendChild(badge);
@@ -279,7 +366,7 @@
   }
 
   // ========================================================================
-  // TelaLogin (RN01 + RF01)
+  // TelaLogin (RF01 + RN01)
   // ========================================================================
   function initLoginPage() {
     var form = document.getElementById("form-login");
@@ -291,7 +378,6 @@
     var changeFeedback = document.getElementById("rn01-feedback");
     var pendingAccount = null;
 
-    // Botões de preenchimento rápido das contas demo
     document.querySelectorAll("[data-demo-login]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         userInput.value = btn.getAttribute("data-demo-login") || "";
@@ -310,7 +396,7 @@
         var pwVal = pwdInput.value;
         if (!idVal || !pwVal) {
           applyFieldErrors(form, {
-            usuario: !idVal ? "Informe seu usuário ou e-mail." : undefined,
+            usuario: !idVal ? "Informe seu usuário, matrícula ou e-mail." : undefined,
             senha: !pwVal ? "Informe sua senha." : undefined
           });
           showFeedback(feedback, "danger", "Preencha usuário e senha para continuar.");
@@ -345,13 +431,20 @@
           return;
         }
 
+        var destination =
+          result.session.perfil === "aluno"
+            ? "../TelaJogos/index.html"
+            : "../TelaInicioPerfil/index.html";
+        var destLabel =
+          result.session.perfil === "aluno" ? "Jogos" : "Início do Perfil";
+
         showFeedback(
           feedback,
           "success",
-          "Bem-vindo(a), " + result.session.nome + "! Redirecionando para a Central de Cadastros..."
+          "Bem-vindo(a), " + result.session.nome + " (" + result.session.perfil + ")! Redirecionando para " + destLabel + "..."
         );
         setTimeout(function () {
-          global.location.href = "../TelaRegisterGeral/index.html";
+          global.location.href = destination;
         }, 700);
       });
     }
@@ -373,14 +466,13 @@
           showFeedback(changeFeedback, "danger", res.error);
           return;
         }
-        showFeedback(changeFeedback, "success", res.message + " Redirecionando...");
+        showFeedback(changeFeedback, "success", res.message + " Redirecionando para o Início do Perfil...");
         setTimeout(function () {
-          global.location.href = "../TelaRegisterGeral/index.html";
+          global.location.href = "../TelaInicioPerfil/index.html";
         }, 900);
       });
     }
 
-    // Modal Esqueci a senha (RF01)
     var recoverForm = document.getElementById("form-recuperar-senha");
     var recoverFeedback = document.getElementById("recuperacao-feedback");
     if (recoverForm) {
@@ -398,39 +490,196 @@
   }
 
   // ========================================================================
-  // TelaRegisterGeral — Contadores e Reset de Seed
+  // TelaRegisterGeral — Contadores, RBAC visual e Portabilidade JSON (RNF05/RNF07)
   // ========================================================================
   function initRegisterGeralPage() {
-    function refreshCounts() {
+    var feedback = document.getElementById("geral-feedback");
+    var pendingImport = null;
+
+    function refreshOverview() {
+      var session = App.storage.getSession();
+      var caps = App.rules.getRoleCapabilities(session);
       var map = [
-        ["count-prefeituras", "prefeituras"],
-        ["count-escolas", "escolas"],
-        ["count-professores", "professores"],
-        ["count-alunos", "alunos"]
+        ["count-prefeituras", "rbac-prefeituras", "prefeituras"],
+        ["count-escolas", "rbac-escolas", "escolas"],
+        ["count-professores", "rbac-professores", "professores"],
+        ["count-alunos", "rbac-alunos", "alunos"]
       ];
-      map.forEach(function (pair) {
-        var el = document.getElementById(pair[0]);
-        if (el) {
-          var total = App.storage.list(pair[1], { includeInactive: true }).length;
-          var ativos = App.storage.list(pair[1], { includeInactive: false }).length;
-          el.textContent = ativos + " ativo(s) / " + total + " total";
+
+      map.forEach(function (entry) {
+        var countEl = document.getElementById(entry[0]);
+        var rbacEl = document.getElementById(entry[1]);
+        var ent = entry[2];
+        var total = App.storage.list(ent, { includeInactive: true }).length;
+        var ativos = App.storage.list(ent, { includeInactive: false }).length;
+        if (countEl) {
+          countEl.textContent = ativos + " ativo(s) / " + total + " total";
+        }
+        if (rbacEl) {
+          var c = caps[ent];
+          if (!session) {
+            rbacEl.className = "badge text-bg-warning text-dark";
+            rbacEl.textContent = "Login necessário (RF01)";
+          } else if (c.create || c.update) {
+            rbacEl.className = "badge text-bg-success";
+            rbacEl.textContent = c.create ? "Gestão completa" : "Edição da própria conta";
+          } else if (c.view) {
+            rbacEl.className = "badge text-bg-info text-dark";
+            rbacEl.textContent = "Somente consulta";
+          } else {
+            rbacEl.className = "badge text-bg-secondary";
+            rbacEl.textContent = "Restrito ao perfil";
+          }
         }
       });
+
+      var rbacSummary = document.getElementById("geral-rbac-summary");
+      if (rbacSummary) {
+        if (!session) {
+          rbacSummary.className = "alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3";
+          rbacSummary.innerHTML =
+            "<span><strong>Sessão não iniciada (RF01):</strong> Faça login para liberar os módulos compatíveis com o seu perfil (Administrador, Prefeitura, Escola ou Professor).</span>" +
+            '<a href="../TelaLogin/main.html" class="btn btn-sm btn-brand">Entrar</a>';
+        } else {
+          rbacSummary.className = "alert alert-success mb-3";
+          rbacSummary.innerHTML =
+            "<strong>Sessão ativa:</strong> " +
+            escapeHtml(session.nome) +
+            ' (<span class="text-uppercase">' +
+            escapeHtml(session.perfil) +
+            "</span>) — permissões aplicadas conforme RF01–RF09.";
+        }
+      }
+
+      var exportBtn = document.getElementById("btn-export-json");
+      var importInput = document.getElementById("input-import-json");
+      var importLabel = document.getElementById("label-import-json");
+      if (exportBtn) exportBtn.disabled = !caps.portability.export;
+      if (importInput) importInput.disabled = !caps.portability.import;
+      if (importLabel) importLabel.classList.toggle("disabled", !caps.portability.import);
     }
 
-    refreshCounts();
+    refreshOverview();
 
+    // Reset seed
     var resetBtn = document.getElementById("btn-reset-demo");
-    var feedback = document.getElementById("geral-feedback");
     if (resetBtn) {
       resetBtn.addEventListener("click", function () {
         App.storage.reset();
-        refreshCounts();
+        refreshOverview();
         showFeedback(
           feedback,
           "success",
-          "Base local restaurada com os dados iniciais de demonstração (Prefeituras, Escolas, Professores, Alunos e Dificuldades)."
+          "Base local restaurada com o seed de demonstração (schema v" + App.storage.SCHEMA_VERSION + ", 11 dificuldades do Quadro 1)."
         );
+        initNavbarSession();
+      });
+    }
+
+    // Exportar JSON (RNF05 / RNF07)
+    var exportBtn = document.getElementById("btn-export-json");
+    if (exportBtn) {
+      exportBtn.addEventListener("click", function () {
+        var perm = App.rules.canPerform("portability", "export");
+        if (!perm.allowed) {
+          showFeedback(feedback, "danger", perm.reason);
+          return;
+        }
+        var payload = App.storage.exportDatabase();
+        var json = JSON.stringify(payload, null, 2);
+        var blob = new Blob([json], { type: "application/json;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var dateTag = new Date().toISOString().slice(0, 10);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "discalculando-backup-" + dateTag + ".json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+        showFeedback(
+          feedback,
+          "success",
+          "Backup JSON exportado com sucesso (schema v" + payload.schemaVersion + " · chave " + payload.storageKey + ")."
+        );
+      });
+    }
+
+    // Importar JSON com validação de schema e confirmação antes de sobrescrever
+    var importInput = document.getElementById("input-import-json");
+    var importModalEl = document.getElementById("modalConfirmarImportacao");
+    var importSummaryEl = document.getElementById("import-preview-summary");
+    var confirmImportBtn = document.getElementById("btn-confirmar-importacao");
+
+    if (importInput) {
+      importInput.addEventListener("change", function () {
+        var file = importInput.files && importInput.files[0];
+        if (!file) return;
+
+        var perm = App.rules.canPerform("portability", "import");
+        if (!perm.allowed) {
+          showFeedback(feedback, "danger", perm.reason);
+          importInput.value = "";
+          return;
+        }
+
+        var reader = new FileReader();
+        reader.onload = function () {
+          var validation = App.storage.validateImportPayload(String(reader.result || ""));
+          importInput.value = "";
+          if (!validation.ok) {
+            pendingImport = null;
+            showFeedback(
+              feedback,
+              "danger",
+              "Falha na validação do arquivo JSON: " + validation.errors.join(" | ")
+            );
+            return;
+          }
+
+          pendingImport = validation;
+          if (importSummaryEl) {
+            var s = validation.summary;
+            importSummaryEl.innerHTML =
+              '<ul class="mb-0 small">' +
+              "<li><strong>Arquivo:</strong> " + escapeHtml(file.name) + " (schema v" + escapeHtml(s.schemaVersion) + ")</li>" +
+              "<li><strong>Prefeituras:</strong> " + s.prefeituras + "</li>" +
+              "<li><strong>Escolas:</strong> " + s.escolas + "</li>" +
+              "<li><strong>Professores:</strong> " + s.professores + "</li>" +
+              "<li><strong>Alunos:</strong> " + s.alunos + "</li>" +
+              "<li><strong>Dificuldades (Quadro 1):</strong> " + s.dificuldades + "</li>" +
+              "<li><strong>Partidas registradas (gameSessions):</strong> " + (s.gameSessions || 0) + "</li>" +
+              "</ul>";
+          }
+
+          if (importModalEl && global.bootstrap && global.bootstrap.Modal) {
+            global.bootstrap.Modal.getOrCreateInstance(importModalEl).show();
+          }
+        };
+        reader.onerror = function () {
+          showFeedback(feedback, "danger", "Não foi possível ler o arquivo selecionado.");
+          importInput.value = "";
+        };
+        reader.readAsText(file, "utf-8");
+      });
+    }
+
+    if (confirmImportBtn) {
+      confirmImportBtn.addEventListener("click", function () {
+        if (!pendingImport) return;
+        var res = App.storage.importDatabase(pendingImport);
+        pendingImport = null;
+        if (importModalEl && global.bootstrap && global.bootstrap.Modal) {
+          global.bootstrap.Modal.getOrCreateInstance(importModalEl).hide();
+        }
+        if (!res.ok) {
+          showFeedback(feedback, "danger", (res.errors || []).join(" | "));
+          return;
+        }
+        refreshOverview();
+        showFeedback(feedback, "success", res.message);
       });
     }
   }
@@ -447,6 +696,8 @@
     var modeBanner = document.getElementById("pref-edit-banner");
     var pwdCol = document.getElementById("pref-senha-wrapper");
     var editingId = null;
+
+    var rbacState = renderRbacBanner("prefeituras", form, feedback);
 
     var fieldMap = {
       nome: "#pref-nome",
@@ -470,6 +721,7 @@
       var senhaEl = document.getElementById("pref-senha");
 
       if (record) {
+        setFormDisabled(form, false);
         document.getElementById("pref-nome").value = record.nome || "";
         cnpjEl.value = record.cnpj || "";
         loginEl.value = record.login || "";
@@ -481,11 +733,11 @@
         document.getElementById("pref-estado").value = record.estado || "";
         document.getElementById("pref-cep").value = record.cep || "";
 
-        // RN05 — Bloquear CNPJ e Login na edição
+        // RN05 — CNPJ e Login imutáveis na edição
         cnpjEl.setAttribute("readonly", "readonly");
-        cnpjEl.setAttribute("disabled", "disabled");
+        cnpjEl.disabled = true;
         loginEl.setAttribute("readonly", "readonly");
-        loginEl.setAttribute("disabled", "disabled");
+        loginEl.disabled = true;
         if (pwdCol) pwdCol.classList.add("d-none");
         if (senhaEl) senhaEl.required = false;
 
@@ -500,28 +752,36 @@
       } else {
         form.reset();
         cnpjEl.removeAttribute("readonly");
-        cnpjEl.removeAttribute("disabled");
+        cnpjEl.disabled = false;
         loginEl.removeAttribute("readonly");
-        loginEl.removeAttribute("disabled");
+        loginEl.disabled = false;
         if (pwdCol) pwdCol.classList.remove("d-none");
         if (senhaEl) senhaEl.required = true;
 
         submitBtn.textContent = "Cadastrar Prefeitura";
         cancelBtn.classList.add("d-none");
         if (modeBanner) modeBanner.classList.add("d-none");
+        rbacState = renderRbacBanner("prefeituras", form, feedback);
       }
     }
 
     function renderTable() {
-      var items = App.rules.listSorted("prefeituras", { includeInactive: true });
       if (!tbody) return;
+      if (!rbacState.canView) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Faça login com um perfil autorizado para visualizar prefeituras.</td></tr>';
+        return;
+      }
+      var items = App.rules.listVisible("prefeituras", { includeInactive: true });
       if (items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Nenhuma prefeitura cadastrada.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Nenhuma prefeitura disponível no escopo do seu perfil.</td></tr>';
         return;
       }
 
       tbody.innerHTML = items
         .map(function (p) {
+          var canEdit = App.rules.canPerform("prefeituras", "update", p).allowed;
+          var canInact = App.rules.canPerform("prefeituras", "inactivate", p).allowed;
+          var canDel = App.rules.canPerform("prefeituras", "delete", p).allowed;
           var statusBadge = p.ativo !== false
             ? '<span class="badge text-bg-success">Ativa</span>'
             : '<span class="badge text-bg-secondary">Inativa</span>';
@@ -529,6 +789,11 @@
             ? ' <span class="badge text-bg-warning text-dark">1º acesso (RN01)</span>'
             : "";
           var toggleLabel = p.ativo !== false ? "Inativar" : "Reativar";
+          var actions =
+            (canEdit ? '<button type="button" class="btn btn-sm btn-outline-brand me-1 js-edit" data-id="' + escapeHtml(p.id) + '">Editar</button>' : "") +
+            (canInact ? '<button type="button" class="btn btn-sm btn-outline-warning me-1 js-toggle" data-id="' + escapeHtml(p.id) + '">' + toggleLabel + "</button>" : "") +
+            (canDel ? '<button type="button" class="btn btn-sm btn-outline-danger js-delete" data-id="' + escapeHtml(p.id) + '">Excluir</button>' : "");
+
           return (
             "<tr>" +
             '<td class="fw-semibold">' + escapeHtml(p.nome) + '<div class="small text-muted">' + escapeHtml(p.inscricao) + " · login: " + escapeHtml(p.login) + "</div></td>" +
@@ -536,11 +801,7 @@
             "<td>" + escapeHtml(p.cidade) + "/" + escapeHtml(p.estado) + "</td>" +
             "<td>" + escapeHtml(p.funcionarioResponsavel) + "</td>" +
             "<td>" + statusBadge + rn01Badge + "</td>" +
-            '<td class="text-nowrap">' +
-            '  <button type="button" class="btn btn-sm btn-outline-brand me-1 js-edit" data-id="' + escapeHtml(p.id) + '">Editar</button>' +
-            '  <button type="button" class="btn btn-sm btn-outline-warning me-1 js-toggle" data-id="' + escapeHtml(p.id) + '">' + toggleLabel + "</button>" +
-            '  <button type="button" class="btn btn-sm btn-outline-danger js-delete" data-id="' + escapeHtml(p.id) + '">Excluir</button>' +
-            "</td>" +
+            '<td class="text-nowrap">' + (actions || '<span class="small text-muted">Somente leitura</span>') + "</td>" +
             "</tr>"
           );
         })
@@ -653,6 +914,8 @@
     var pwdCol = document.getElementById("escola-senha-wrapper");
     var editingId = null;
 
+    var rbacState = renderRbacBanner("escolas", form, feedback);
+
     var fieldMap = {
       nome: "#escola-nome",
       cnpj: "#escola-cnpj",
@@ -669,14 +932,22 @@
 
     function populatePrefeituras(selectedId) {
       if (!prefSelect) return;
+      var session = App.storage.getSession();
       var prefs = App.rules.listSorted("prefeituras", { includeInactive: false });
+      if (session && session.perfil === "prefeitura") {
+        prefs = prefs.filter(function (p) {
+          return p.id === session.id;
+        });
+        if (!selectedId && prefs.length === 1) selectedId = prefs[0].id;
+      }
+
       var html = '<option value=""' + (!selectedId ? " selected" : "") + " disabled>Selecione a prefeitura cadastrada</option>";
       prefs.forEach(function (p) {
         var sel = selectedId === p.id ? " selected" : "";
         html += '<option value="' + escapeHtml(p.id) + '"' + sel + ">" + escapeHtml(p.nome) + " (" + escapeHtml(p.cidade) + "/" + escapeHtml(p.estado) + ")</option>";
       });
       prefSelect.innerHTML = html;
-      if (prefs.length === 0) {
+      if (prefs.length === 0 && rbacState.canCreate) {
         showFeedback(
           feedback,
           "warning",
@@ -693,6 +964,7 @@
       var senhaEl = document.getElementById("escola-senha");
 
       if (record) {
+        setFormDisabled(form, false);
         populatePrefeituras(record.prefeituraId);
         document.getElementById("escola-nome").value = record.nome || "";
         cnpjEl.value = record.cnpj || "";
@@ -704,11 +976,10 @@
         document.getElementById("escola-cidade").value = record.cidade || "";
         document.getElementById("escola-cep").value = record.cep || "";
 
-        // RN05 — CNPJ e login imutáveis
         cnpjEl.setAttribute("readonly", "readonly");
-        cnpjEl.setAttribute("disabled", "disabled");
+        cnpjEl.disabled = true;
         loginEl.setAttribute("readonly", "readonly");
-        loginEl.setAttribute("disabled", "disabled");
+        loginEl.disabled = true;
         if (pwdCol) pwdCol.classList.add("d-none");
         if (senhaEl) senhaEl.required = false;
 
@@ -724,23 +995,28 @@
         form.reset();
         populatePrefeituras("");
         cnpjEl.removeAttribute("readonly");
-        cnpjEl.removeAttribute("disabled");
+        cnpjEl.disabled = false;
         loginEl.removeAttribute("readonly");
-        loginEl.removeAttribute("disabled");
+        loginEl.disabled = false;
         if (pwdCol) pwdCol.classList.remove("d-none");
         if (senhaEl) senhaEl.required = true;
 
         submitBtn.textContent = "Cadastrar Escola";
         cancelBtn.classList.add("d-none");
         if (modeBanner) modeBanner.classList.add("d-none");
+        rbacState = renderRbacBanner("escolas", form, feedback);
       }
     }
 
     function renderTable() {
-      var items = App.rules.listSorted("escolas", { includeInactive: true });
       if (!tbody) return;
+      if (!rbacState.canView) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Faça login com um perfil autorizado para visualizar escolas.</td></tr>';
+        return;
+      }
+      var items = App.rules.listVisible("escolas", { includeInactive: true });
       if (items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Nenhuma escola cadastrada.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Nenhuma escola cadastrada no escopo do seu perfil.</td></tr>';
         return;
       }
 
@@ -748,10 +1024,18 @@
         .map(function (e) {
           var pref = App.storage.getById("prefeituras", e.prefeituraId);
           var prefName = pref ? pref.nome : "Prefeitura removida";
+          var canEdit = App.rules.canPerform("escolas", "update", e).allowed;
+          var canInact = App.rules.canPerform("escolas", "inactivate", e).allowed;
+          var canDel = App.rules.canPerform("escolas", "delete", e).allowed;
           var statusBadge = e.ativo !== false
             ? '<span class="badge text-bg-success">Ativa</span>'
             : '<span class="badge text-bg-secondary">Inativa</span>';
           var toggleLabel = e.ativo !== false ? "Inativar" : "Reativar";
+          var actions =
+            (canEdit ? '<button type="button" class="btn btn-sm btn-outline-brand me-1 js-edit" data-id="' + escapeHtml(e.id) + '">Editar</button>' : "") +
+            (canInact ? '<button type="button" class="btn btn-sm btn-outline-warning me-1 js-toggle" data-id="' + escapeHtml(e.id) + '">' + toggleLabel + "</button>" : "") +
+            (canDel ? '<button type="button" class="btn btn-sm btn-outline-danger js-delete" data-id="' + escapeHtml(e.id) + '">Excluir</button>' : "");
+
           return (
             "<tr>" +
             '<td class="fw-semibold">' + escapeHtml(e.nome) + '<div class="small text-muted">' + escapeHtml(e.inscricao) + " · login: " + escapeHtml(e.login) + "</div></td>" +
@@ -759,11 +1043,7 @@
             "<td>" + escapeHtml(prefName) + "</td>" +
             "<td>" + escapeHtml(e.funcionarioResponsavel) + "</td>" +
             "<td>" + statusBadge + "</td>" +
-            '<td class="text-nowrap">' +
-            '  <button type="button" class="btn btn-sm btn-outline-brand me-1 js-edit" data-id="' + escapeHtml(e.id) + '">Editar</button>' +
-            '  <button type="button" class="btn btn-sm btn-outline-warning me-1 js-toggle" data-id="' + escapeHtml(e.id) + '">' + toggleLabel + "</button>" +
-            '  <button type="button" class="btn btn-sm btn-outline-danger js-delete" data-id="' + escapeHtml(e.id) + '">Excluir</button>' +
-            "</td>" +
+            '<td class="text-nowrap">' + (actions || '<span class="small text-muted">Somente leitura</span>') + "</td>" +
             "</tr>"
           );
         })
@@ -876,6 +1156,8 @@
     var modeBanner = document.getElementById("prof-edit-banner");
     var editingId = null;
 
+    var rbacState = renderRbacBanner("professores", form, feedback);
+
     var fieldMap = {
       nome: "#prof-nome",
       matricula: "#prof-matricula",
@@ -890,8 +1172,13 @@
 
     function renderEscolasCheckboxes(selectedIds) {
       if (!escolasBox) return;
+      var session = App.storage.getSession();
       var escolas = App.rules.listSorted("escolas", { includeInactive: false });
-      var sel = Array.isArray(selectedIds) ? selectedIds : [];
+      var sel = Array.isArray(selectedIds) ? selectedIds.slice() : [];
+      if (session && session.perfil === "escola" && sel.length === 0) {
+        sel.push(session.id);
+      }
+
       if (escolas.length === 0) {
         escolasBox.innerHTML =
           '<p class="small text-danger mb-0">Nenhuma escola ativa cadastrada. Cadastre uma escola antes de vincular professores.</p>';
@@ -901,12 +1188,13 @@
       escolasBox.innerHTML = escolas
         .map(function (esc) {
           var checked = sel.indexOf(esc.id) !== -1 ? " checked" : "";
+          var disabledAttr = !rbacState.canCreate && !editingId ? " disabled" : "";
           var pref = App.storage.getById("prefeituras", esc.prefeituraId);
           var prefLabel = pref ? " — " + pref.cidade + "/" + pref.estado : "";
           var cid = "prof-esc-" + esc.id;
           return (
             '<div class="form-check">' +
-            '  <input class="form-check-input js-prof-escola" type="checkbox" value="' + escapeHtml(esc.id) + '" id="' + escapeHtml(cid) + '"' + checked + ">" +
+            '  <input class="form-check-input js-prof-escola" type="checkbox" value="' + escapeHtml(esc.id) + '" id="' + escapeHtml(cid) + '"' + checked + disabledAttr + ">" +
             '  <label class="form-check-label small" for="' + escapeHtml(cid) + '">' + escapeHtml(esc.nome) + '<span class="text-muted">' + escapeHtml(prefLabel) + "</span></label>" +
             "</div>"
           );
@@ -929,6 +1217,7 @@
       var matEl = document.getElementById("prof-matricula");
 
       if (record) {
+        setFormDisabled(form, false);
         nomeEl.value = record.nome || "";
         matEl.value = record.matricula || "";
         document.getElementById("prof-serie").value = record.serieLeciona || "";
@@ -939,11 +1228,10 @@
         document.getElementById("prof-estado").value = record.estado || "";
         renderEscolasCheckboxes(record.escolaIds || []);
 
-        // RN05 — Nome e Matrícula imutáveis
         nomeEl.setAttribute("readonly", "readonly");
-        nomeEl.setAttribute("disabled", "disabled");
+        nomeEl.disabled = true;
         matEl.setAttribute("readonly", "readonly");
-        matEl.setAttribute("disabled", "disabled");
+        matEl.disabled = true;
 
         submitBtn.textContent = "Salvar Alterações";
         cancelBtn.classList.remove("d-none");
@@ -956,27 +1244,35 @@
       } else {
         form.reset();
         nomeEl.removeAttribute("readonly");
-        nomeEl.removeAttribute("disabled");
+        nomeEl.disabled = false;
         matEl.removeAttribute("readonly");
-        matEl.removeAttribute("disabled");
-        renderEscolasCheckboxes([]);
+        matEl.disabled = false;
 
         submitBtn.textContent = "Cadastrar Professor";
         cancelBtn.classList.add("d-none");
         if (modeBanner) modeBanner.classList.add("d-none");
+        rbacState = renderRbacBanner("professores", form, feedback);
+        renderEscolasCheckboxes([]);
       }
     }
 
     function renderTable() {
-      var items = App.rules.listSorted("professores", { includeInactive: true });
       if (!tbody) return;
+      if (!rbacState.canView) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Faça login com um perfil autorizado para visualizar professores.</td></tr>';
+        return;
+      }
+      var items = App.rules.listVisible("professores", { includeInactive: true });
       if (items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Nenhum professor cadastrado.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Nenhum professor cadastrado no escopo do seu perfil.</td></tr>';
         return;
       }
 
       tbody.innerHTML = items
         .map(function (p) {
+          var canEdit = App.rules.canPerform("professores", "update", p).allowed;
+          var canInact = App.rules.canPerform("professores", "inactivate", p).allowed;
+          var canDel = App.rules.canPerform("professores", "delete", p).allowed;
           var schoolBadges = (p.escolaIds || [])
             .map(function (eid) {
               var esc = App.storage.getById("escolas", eid);
@@ -987,6 +1283,11 @@
             ? '<span class="badge text-bg-success">Ativo</span>'
             : '<span class="badge text-bg-secondary">Inativo</span>';
           var toggleLabel = p.ativo !== false ? "Inativar" : "Reativar";
+          var actions =
+            (canEdit ? '<button type="button" class="btn btn-sm btn-outline-brand me-1 js-edit" data-id="' + escapeHtml(p.id) + '">Editar</button>' : "") +
+            (canInact ? '<button type="button" class="btn btn-sm btn-outline-warning me-1 js-toggle" data-id="' + escapeHtml(p.id) + '">' + toggleLabel + "</button>" : "") +
+            (canDel ? '<button type="button" class="btn btn-sm btn-outline-danger js-delete" data-id="' + escapeHtml(p.id) + '">Excluir</button>' : "");
+
           return (
             "<tr>" +
             '<td class="fw-semibold">' + escapeHtml(p.nome) + '<div class="small text-muted">' + escapeHtml(p.inscricao) + "</div></td>" +
@@ -994,11 +1295,7 @@
             "<td>" + escapeHtml(p.serieLeciona) + "</td>" +
             "<td>" + (schoolBadges || '<span class="text-muted small">—</span>') + "</td>" +
             "<td>" + statusBadge + "</td>" +
-            '<td class="text-nowrap">' +
-            '  <button type="button" class="btn btn-sm btn-outline-brand me-1 js-edit" data-id="' + escapeHtml(p.id) + '">Editar</button>' +
-            '  <button type="button" class="btn btn-sm btn-outline-warning me-1 js-toggle" data-id="' + escapeHtml(p.id) + '">' + toggleLabel + "</button>" +
-            '  <button type="button" class="btn btn-sm btn-outline-danger js-delete" data-id="' + escapeHtml(p.id) + '">Excluir</button>' +
-            "</td>" +
+            '<td class="text-nowrap">' + (actions || '<span class="small text-muted">Somente leitura</span>') + "</td>" +
             "</tr>"
           );
         })
@@ -1097,7 +1394,7 @@
   }
 
   // ========================================================================
-  // TelaRegisterAluno (RF08/RF09, RN04, RN05, RN06, RN07, RN08)
+  // TelaRegisterAluno (RF08/RF09 + Quadro 1 Vieira 2004)
   // ========================================================================
   function initAlunoPage() {
     var form = document.getElementById("form-aluno");
@@ -1111,6 +1408,8 @@
     var cancelBtn = document.getElementById("btn-aluno-cancelar");
     var modeBanner = document.getElementById("aluno-edit-banner");
     var editingId = null;
+
+    var rbacState = renderRbacBanner("alunos", form, feedback);
 
     var fieldMap = {
       nome: "#aluno-nome",
@@ -1130,6 +1429,7 @@
     };
 
     function populateSelects(prefId, escId, profId) {
+      var session = App.storage.getSession();
       var prefs = App.rules.listSorted("prefeituras", { includeInactive: false });
       prefSelect.innerHTML =
         '<option value="">Todas as prefeituras ativas</option>' +
@@ -1140,11 +1440,19 @@
           .join("");
 
       var escolas = App.rules.listSorted("escolas", { includeInactive: false });
-      if (prefId) {
-        escolas = escolas.filter(function (e) {
-          return e.prefeituraId === prefId;
-        });
+      if (session && session.perfil === "escola") {
+        escolas = escolas.filter(function (e) { return e.id === session.id; });
+        if (!escId && escolas.length === 1) escId = escolas[0].id;
+      } else if (session && session.perfil === "professor") {
+        var profRec = App.storage.getById("professores", session.id);
+        if (profRec && Array.isArray(profRec.escolaIds)) {
+          escolas = escolas.filter(function (e) { return profRec.escolaIds.indexOf(e.id) !== -1; });
+        }
+        if (!profId) profId = session.id;
+      } else if (prefId) {
+        escolas = escolas.filter(function (e) { return e.prefeituraId === prefId; });
       }
+
       escolaSelect.innerHTML =
         '<option value=""' + (!escId ? " selected" : "") + " disabled>Selecione a escola</option>" +
         escolas
@@ -1154,12 +1462,15 @@
           .join("");
 
       var profs = App.rules.listSorted("professores", { includeInactive: false });
-      if (escId) {
+      if (session && session.perfil === "professor") {
+        profs = profs.filter(function (pr) { return pr.id === session.id; });
+      } else if (escId) {
         var filtered = profs.filter(function (pr) {
           return Array.isArray(pr.escolaIds) && pr.escolaIds.indexOf(escId) !== -1;
         });
         if (filtered.length > 0) profs = filtered;
       }
+
       profSelect.innerHTML =
         '<option value=""' + (!profId ? " selected" : "") + " disabled>Selecione o professor responsável</option>" +
         profs
@@ -1173,15 +1484,19 @@
       if (!difBox) return;
       var catalog = App.storage.list("dificuldades", { includeInactive: false });
       var sel = Array.isArray(selected) ? selected : [];
+      var disabledAttr = !rbacState.canCreate && !editingId ? " disabled" : "";
       difBox.innerHTML = catalog
         .map(function (d, idx) {
           var checked = sel.indexOf(d.nome) !== -1 ? " checked" : "";
           var cid = "aluno-dif-" + idx;
+          var hint = d.manifestacao
+            ? '<div class="text-muted" style="font-size: 0.76rem;">' + escapeHtml(d.manifestacao) + "</div>"
+            : "";
           return (
-            '<div class="col-md-6">' +
+            '<div class="col-md-6 mb-1">' +
             '  <div class="form-check">' +
-            '    <input class="form-check-input js-aluno-dif" type="checkbox" value="' + escapeHtml(d.nome) + '" id="' + cid + '"' + checked + ">" +
-            '    <label class="form-check-label small" for="' + cid + '">' + escapeHtml(d.nome) + "</label>" +
+            '    <input class="form-check-input js-aluno-dif" type="checkbox" value="' + escapeHtml(d.nome) + '" id="' + cid + '"' + checked + disabledAttr + ">" +
+            '    <label class="form-check-label small" for="' + cid + '"><strong>' + escapeHtml(d.nome) + "</strong>" + hint + "</label>" +
             "  </div>" +
             "</div>"
           );
@@ -1215,6 +1530,7 @@
       var matEl = document.getElementById("aluno-matricula");
 
       if (record) {
+        setFormDisabled(form, false);
         nomeEl.value = record.nome || "";
         matEl.value = record.matricula || "";
         document.getElementById("aluno-nascimento").value = record.dataNascimento || "";
@@ -1231,11 +1547,10 @@
         populateSelects(record.prefeituraId || "", record.escolaId || "", record.professorId || "");
         renderDificuldadesCheckboxes(record.dificuldades || []);
 
-        // RN05 — Nome e Matrícula imutáveis
         nomeEl.setAttribute("readonly", "readonly");
-        nomeEl.setAttribute("disabled", "disabled");
+        nomeEl.disabled = true;
         matEl.setAttribute("readonly", "readonly");
-        matEl.setAttribute("disabled", "disabled");
+        matEl.disabled = true;
 
         submitBtn.textContent = "Salvar Alterações";
         cancelBtn.classList.remove("d-none");
@@ -1248,23 +1563,28 @@
       } else {
         form.reset();
         nomeEl.removeAttribute("readonly");
-        nomeEl.removeAttribute("disabled");
+        nomeEl.disabled = false;
         matEl.removeAttribute("readonly");
-        matEl.removeAttribute("disabled");
-        populateSelects("", "", "");
-        renderDificuldadesCheckboxes([]);
+        matEl.disabled = false;
 
         submitBtn.textContent = "Cadastrar Aluno";
         cancelBtn.classList.add("d-none");
         if (modeBanner) modeBanner.classList.add("d-none");
+        rbacState = renderRbacBanner("alunos", form, feedback);
+        populateSelects("", "", "");
+        renderDificuldadesCheckboxes([]);
       }
     }
 
     function renderTable() {
-      var items = App.rules.listSorted("alunos", { includeInactive: true });
       if (!tbody) return;
+      if (!rbacState.canView) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Faça login com um perfil autorizado para visualizar alunos.</td></tr>';
+        return;
+      }
+      var items = App.rules.listVisible("alunos", { includeInactive: true });
       if (items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Nenhum aluno cadastrado.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Nenhum aluno cadastrado no escopo do seu perfil.</td></tr>';
         return;
       }
 
@@ -1272,12 +1592,20 @@
         .map(function (a) {
           var esc = App.storage.getById("escolas", a.escolaId);
           var prof = App.storage.getById("professores", a.professorId);
+          var canEdit = App.rules.canPerform("alunos", "update", a).allowed;
+          var canInact = App.rules.canPerform("alunos", "inactivate", a).allowed;
+          var canDel = App.rules.canPerform("alunos", "delete", a).allowed;
           var difCount = (a.dificuldades || []).length;
-          var difSummary = difCount > 0 ? difCount + " selecionada(s)" : (a.observacoesDificuldade || "—");
+          var difSummary = difCount > 0 ? difCount + " do Quadro 1" : (a.observacoesDificuldade || "—");
           var statusBadge = a.ativo !== false
             ? '<span class="badge text-bg-success">Ativo</span>'
             : '<span class="badge text-bg-secondary">Inativo</span>';
           var toggleLabel = a.ativo !== false ? "Inativar" : "Reativar";
+          var actions =
+            (canEdit ? '<button type="button" class="btn btn-sm btn-outline-brand me-1 js-edit" data-id="' + escapeHtml(a.id) + '">Editar</button>' : "") +
+            (canInact ? '<button type="button" class="btn btn-sm btn-outline-warning me-1 js-toggle" data-id="' + escapeHtml(a.id) + '">' + toggleLabel + "</button>" : "") +
+            (canDel ? '<button type="button" class="btn btn-sm btn-outline-danger js-delete" data-id="' + escapeHtml(a.id) + '">Excluir</button>' : "");
+
           return (
             "<tr>" +
             '<td class="fw-semibold">' + escapeHtml(a.nome) + '<div class="small text-muted">' + escapeHtml(a.inscricao) + " · RA: " + escapeHtml(a.matricula) + "</div></td>" +
@@ -1285,11 +1613,7 @@
             "<td>" + escapeHtml(esc ? esc.nome : "—") + '<div class="small text-muted">Prof.: ' + escapeHtml(prof ? prof.nome : "—") + "</div></td>" +
             '<td class="small">' + escapeHtml(difSummary) + "</td>" +
             "<td>" + statusBadge + "</td>" +
-            '<td class="text-nowrap">' +
-            '  <button type="button" class="btn btn-sm btn-outline-brand me-1 js-edit" data-id="' + escapeHtml(a.id) + '">Editar</button>' +
-            '  <button type="button" class="btn btn-sm btn-outline-warning me-1 js-toggle" data-id="' + escapeHtml(a.id) + '">' + toggleLabel + "</button>" +
-            '  <button type="button" class="btn btn-sm btn-outline-danger js-delete" data-id="' + escapeHtml(a.id) + '">Excluir</button>' +
-            "</td>" +
+            '<td class="text-nowrap">' + (actions || '<span class="small text-muted">Somente leitura</span>') + "</td>" +
             "</tr>"
           );
         })
@@ -1396,6 +1720,515 @@
   }
 
   // ========================================================================
+  // TelaInicioPerfil — Boas-vindas e Atalhos Dedicados por Perfil Logado
+  // ========================================================================
+  function initInicioPerfilPage() {
+    var guardBox = document.getElementById("inicio-perfil-guard");
+    var contentBox = document.getElementById("inicio-perfil-content");
+    if (!guardBox || !contentBox || !App.storage || !App.rules) return;
+
+    var session = App.storage.getSession();
+    if (!session) {
+      contentBox.classList.add("d-none");
+      guardBox.classList.remove("d-none");
+      guardBox.innerHTML =
+        '<div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-3 p-3 rounded-3 border" style="background-color: var(--surface-soft);">' +
+        '  <div class="d-flex align-items-center gap-3">' +
+        '    <img src="../assets/img/sprites/coruja-anotando.png" alt="Coruja mascote aguardando login" class="scene-sprite scene-sprite--compact pixel-art flex-shrink-0">' +
+        '    <div>' +
+        '      <h1 id="titulo-inicio-perfil" class="h4 fw-bold mb-1" style="color: var(--board-bg-deep);">Autenticação necessária (RF01)</h1>' +
+        '      <p class="small text-muted mb-0">Faça login para acessar o cartão de boas-vindas e os atalhos personalizados do seu perfil.</p>' +
+        "    </div>" +
+        "  </div>" +
+        '  <div class="profile-hub-actions">' +
+        '    <a href="../TelaLogin/main.html" class="btn btn-brand">Ir para Login</a>' +
+        '    <a href="../TelaHome/index.html" class="btn btn-outline-neutral">Voltar ao Início</a>' +
+        "  </div>" +
+        "</div>";
+      return;
+    }
+
+    guardBox.classList.add("d-none");
+    contentBox.classList.remove("d-none");
+
+    var heroBox = document.getElementById("inicio-perfil-hero");
+    var kpisBox = document.getElementById("inicio-perfil-kpis");
+    var cardsBox = document.getElementById("inicio-perfil-cards");
+
+    var perfil = session.perfil;
+    var sessions = App.rules.listVisibleGameSessions();
+    var totalXp = 0;
+    var maxCombo = 0;
+    var totalHits = 0;
+    var totalMisses = 0;
+    sessions.forEach(function (g) {
+      totalXp += Number(g.xp) || 0;
+      if ((Number(g.comboMax) || 0) > maxCombo) maxCombo = Number(g.comboMax) || 0;
+      totalHits += Number(g.acertos) || 0;
+      totalMisses += Number(g.erros) || 0;
+    });
+    var taxaAcerto = totalHits + totalMisses > 0 ? Math.round((totalHits / (totalHits + totalMisses)) * 100) : null;
+
+    var heroTitleHtml = "";
+    var heroSubtitle = "";
+    var heroSprite = "../assets/img/sprites/coruja-joinha.png";
+    var heroSpriteAlt = "Coruja mascote dando boas-vindas ao painel do perfil";
+    var heroButtonsHtml = "";
+    var kpiItems = [];
+    var quickCards = [];
+
+    if (perfil === "administrador") {
+      heroTitleHtml = 'Painel Administrativo — Discalculando <span class="badge text-bg-success text-uppercase ms-1">Admin</span>';
+      heroSubtitle = "Acesso global ao ecossistema: acompanhe indicadores consolidados, gerencie prefeituras, escolas, professores, alunos e realize backups JSON.";
+      heroButtonsHtml =
+        '<a href="../TelaDashboard/index.html" class="btn btn-brand"><i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>Ir para o Painel</a>' +
+        '<a href="../TelaRegisterGeral/index.html" class="btn btn-outline-brand"><i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Central de Cadastros</a>' +
+        '<a href="../TelaPerfil/index.html" class="btn btn-outline-neutral"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>Minha Conta</a>';
+
+      kpiItems = [
+        { label: "Prefeituras", value: App.rules.listVisible("prefeituras", { includeInactive: false }).length, sub: "Municípios ativos" },
+        { label: "Escolas", value: App.rules.listVisible("escolas", { includeInactive: false }).length, sub: "Unidades cadastradas" },
+        { label: "Alunos", value: App.rules.listVisible("alunos", { includeInactive: true }).length, sub: "Em acompanhamento" },
+        { label: "Partidas Jogadas", value: sessions.length, sub: taxaAcerto !== null ? "Taxa média: " + taxaAcerto + "%" : "Sem partidas", highlight: true }
+      ];
+      quickCards = [
+        { title: "Painel de Acompanhamento", desc: "KPIs globais, gráfico do Quadro 1 (Vieira, 2004), detalhes por aluno e impressão.", href: "../TelaDashboard/index.html", cta: "Abrir Painel", icon: "../assets/img/sprites/livro-verde.png" },
+        { title: "Central de Cadastros e JSON", desc: "Gerencie Prefeituras, Escolas, Professores, Alunos e exporte/importe snapshots JSON.", href: "../TelaRegisterGeral/index.html", cta: "Abrir Central", icon: "../assets/img/sprites/livro-azul.png" },
+        { title: "Jogos e Atividades (GDD)", desc: "Teste as 7 atividades em Pixel Art com persistência em gameSessions.", href: "../TelaJogos/index.html", cta: "Abrir Jogos", icon: "../assets/img/sprites/coruja-calculadora.png" }
+      ];
+    } else if (perfil === "prefeitura") {
+      heroTitleHtml = 'Bem-vindo(a), ' + escapeHtml(session.nome) + ' <span class="badge text-bg-success text-uppercase ms-1">Prefeitura</span>';
+      heroSubtitle = "Acompanhe os indicadores pedagógicos da sua rede municipal, gerencie suas escolas (RF04/RF05) e mantenha seus dados atualizados.";
+      heroButtonsHtml =
+        '<a href="../TelaDashboard/index.html" class="btn btn-brand"><i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>Ir para o Painel</a>' +
+        '<a href="../TelaRegisterEscola/main.html" class="btn btn-outline-brand"><i class="bi bi-building-add me-1" aria-hidden="true"></i>Gerenciar Escolas</a>' +
+        '<a href="../TelaPerfil/index.html" class="btn btn-outline-neutral"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>Minha Conta</a>';
+
+      kpiItems = [
+        { label: "Escolas da Rede", value: App.rules.listVisible("escolas", { includeInactive: false }).length, sub: "Unidades ativas" },
+        { label: "Professores", value: App.rules.listVisible("professores", { includeInactive: false }).length, sub: "Vinculados à rede" },
+        { label: "Alunos", value: App.rules.listVisible("alunos", { includeInactive: true }).length, sub: "Acompanhados" },
+        { label: "Partidas da Rede", value: sessions.length, sub: taxaAcerto !== null ? "Taxa média: " + taxaAcerto + "%" : "Sem partidas", highlight: true }
+      ];
+      quickCards = [
+        { title: "Painel da Rede Municipal", desc: "Visualize dificuldades mais recorrentes e o desempenho consolidado das escolas.", href: "../TelaDashboard/index.html", cta: "Abrir Painel", icon: "../assets/img/sprites/livro-verde.png" },
+        { title: "Gerenciar Escolas (RN02)", desc: "Cadastre, edite e acompanhe as unidades escolares vinculadas ao município.", href: "../TelaRegisterEscola/main.html", cta: "Gerenciar Escolas", icon: "../assets/img/sprites/livro-azul.png" },
+        { title: "Central e Backup JSON", desc: "Consulte professores/alunos da rede e exporte o backup JSON (RNF05).", href: "../TelaRegisterGeral/index.html", cta: "Abrir Central", icon: "../assets/img/sprites/livro-roxo.png" }
+      ];
+    } else if (perfil === "escola") {
+      heroTitleHtml = 'Bem-vindo(a), ' + escapeHtml(session.nome) + ' <span class="badge text-bg-success text-uppercase ms-1">Escola</span>';
+      heroSubtitle = "Acompanhe o desempenho dos alunos da sua unidade escolar e gerencie o corpo docente vinculado (N:N — RN03).";
+      heroButtonsHtml =
+        '<a href="../TelaDashboard/index.html" class="btn btn-brand"><i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>Ir para o Painel</a>' +
+        '<a href="../TelaRegisterProfessor/index.html" class="btn btn-outline-brand"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Cadastrar Professor</a>' +
+        '<a href="../TelaPerfil/index.html" class="btn btn-outline-neutral"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>Minha Conta</a>';
+
+      kpiItems = [
+        { label: "Professores", value: App.rules.listVisible("professores", { includeInactive: false }).length, sub: "Atuando na unidade" },
+        { label: "Alunos da Unidade", value: App.rules.listVisible("alunos", { includeInactive: true }).length, sub: "Cadastrados" },
+        { label: "Partidas Jogadas", value: sessions.length, sub: "Sessões registradas", highlight: true },
+        { label: "Taxa Média", value: taxaAcerto !== null ? taxaAcerto + "%" : "—", sub: totalHits + " acerto(s)" }
+      ];
+      quickCards = [
+        { title: "Painel da Unidade Escolar", desc: "Acompanhe indicadores, gráfico do Quadro 1 e detalhes de cada estudante.", href: "../TelaDashboard/index.html", cta: "Abrir Painel", icon: "../assets/img/sprites/livro-verde.png" },
+        { title: "Gerenciar Professores", desc: "Cadastre docentes e configure vínculos com a escola (RF06/RF07).", href: "../TelaRegisterProfessor/index.html", cta: "Gerenciar Professores", icon: "../assets/img/sprites/livro-roxo.png" },
+        { title: "Consultar Alunos", desc: "Veja a lista de estudantes da unidade escolar (RF05).", href: "../TelaRegisterAluno/main.html", cta: "Ver Alunos", icon: "../assets/img/sprites/livro-vinho.png" }
+      ];
+    } else if (perfil === "professor") {
+      var profRec = App.storage.getById("professores", session.id);
+      var escCount = profRec && Array.isArray(profRec.escolaIds) ? profRec.escolaIds.length : 0;
+      heroTitleHtml = 'Bem-vindo(a), ' + escapeHtml(session.nome) + ' <span class="badge text-bg-success text-uppercase ms-1">Professor</span>';
+      heroSubtitle = "Acompanhe a evolução detalhada dos seus alunos nas atividades e registre as dificuldades do Quadro 1 (Vieira, 2004).";
+      heroButtonsHtml =
+        '<a href="../TelaDashboard/index.html" class="btn btn-brand"><i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>Ir para o Painel</a>' +
+        '<a href="../TelaRegisterAluno/main.html" class="btn btn-outline-brand"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Cadastrar Aluno</a>' +
+        '<a href="../TelaPerfil/index.html" class="btn btn-outline-neutral"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>Minha Conta</a>';
+
+      kpiItems = [
+        { label: "Escolas (N:N)", value: escCount, sub: "Unidades vinculadas" },
+        { label: "Meus Alunos", value: App.rules.listVisible("alunos", { includeInactive: true }).length, sub: "Em acompanhamento" },
+        { label: "Partidas Jogadas", value: sessions.length, sub: "Sessões dos alunos", highlight: true },
+        { label: "Taxa Média", value: taxaAcerto !== null ? taxaAcerto + "%" : "—", sub: totalHits + " acerto(s)" }
+      ];
+      quickCards = [
+        { title: "Painel e Detalhes dos Alunos", desc: "Veja gráficos do Quadro 1, histórico de sessões e abra os detalhes completos de cada aluno.", href: "../TelaDashboard/index.html", cta: "Abrir Painel", icon: "../assets/img/sprites/livro-verde.png" },
+        { title: "Cadastro de Alunos (RF08/RF09)", desc: "Cadastre estudantes, atualize observações e selecione as 11 dificuldades do Quadro 1.", href: "../TelaRegisterAluno/main.html", cta: "Gerenciar Alunos", icon: "../assets/img/sprites/livro-vinho.png" },
+        { title: "Atividades do Jogo Digital", desc: "Explore as 7 atividades do GDD para planejar intervenções pedagógicas.", href: "../TelaJogos/index.html", cta: "Abrir Jogos", icon: "../assets/img/sprites/coruja-calculadora.png" }
+      ];
+    } else {
+      // ALUNO
+      var alunoRec = App.storage.getById("alunos", session.id);
+      var qtdDif = alunoRec && Array.isArray(alunoRec.dificuldades) ? alunoRec.dificuldades.length : 0;
+      heroSprite = "../assets/img/sprites/coruja-aprovado.png";
+      heroSpriteAlt = "Coruja mascote incentivando o aluno";
+      heroTitleHtml = 'Olá, ' + escapeHtml(session.nome) + '! <span class="badge text-bg-success text-uppercase ms-1">Aluno</span>';
+      heroSubtitle = "Continue praticando matemática no seu ritmo! Suas partidas, pontos e focos de aprendizagem ficam salvos aqui.";
+      heroButtonsHtml =
+        '<a href="../TelaJogos/index.html" class="btn btn-brand"><i class="bi bi-controller me-1" aria-hidden="true"></i>Continuar Jogando</a>' +
+        '<a href="../TelaPerfil/index.html#perfil-aluno-panel" class="btn btn-outline-brand"><i class="bi bi-trophy me-1" aria-hidden="true"></i>Meus Pontos e Dificuldades</a>' +
+        '<a href="../TelaPerfil/index.html" class="btn btn-outline-neutral"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>Minha Conta</a>';
+
+      kpiItems = [
+        { label: "Pontos / XP", value: totalXp, sub: "Acumulados nos jogos", highlight: true },
+        { label: "Melhor Combo", value: "×" + maxCombo, sub: "Sequência de acertos" },
+        { label: "Partidas", value: sessions.length, sub: "Atividades jogadas" },
+        { label: "Taxa de Acerto", value: taxaAcerto !== null ? taxaAcerto + "%" : "—", sub: qtdDif + " foco(s) Quadro 1" }
+      ];
+      quickCards = [
+        { title: "Jogos e Atividades", desc: "Pratique números, ligar pontos, sequência e as 4 operações com a Coruja Discalculando.", href: "../TelaJogos/index.html", cta: "Jogar Agora", icon: "../assets/img/sprites/coruja-calculadora.png" },
+        { title: "Meus Pontos e Dificuldades", desc: "Confira seu XP, combo máximo, histórico recente e as dificuldades acompanhadas (Quadro 1).", href: "../TelaPerfil/index.html#perfil-aluno-panel", cta: "Ver Meu Progresso", icon: "../assets/img/sprites/livro-verde.png" },
+        { title: "Sobre o Projeto", desc: "Conheça a iniciativa da FATEC Ourinhos-SP, UNESP Bauru e SME Ourinhos-SP.", href: "../TelaSobre/index.html", cta: "Conhecer Projeto", icon: "../assets/img/sprites/livro-azul.png" }
+      ];
+    }
+
+    if (heroBox) {
+      heroBox.innerHTML =
+        '<div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">' +
+        '  <div class="d-flex align-items-center gap-3">' +
+        '    <img src="' + heroSprite + '" alt="' + escapeHtml(heroSpriteAlt) + '" class="scene-sprite scene-sprite--compact pixel-art flex-shrink-0 d-none d-sm-block">' +
+        '    <div>' +
+        '      <h1 id="titulo-inicio-perfil" class="h4 fw-bold mb-1" style="color: var(--board-bg-deep);">' + heroTitleHtml + "</h1>" +
+        '      <p class="small text-muted mb-0">' + heroSubtitle + "</p>" +
+        "    </div>" +
+        "  </div>" +
+        '  <div class="profile-hub-actions">' + heroButtonsHtml + "</div>" +
+        "</div>";
+    }
+
+    if (kpisBox) {
+      kpisBox.innerHTML = kpiItems
+        .map(function (k) {
+          var cls = k.highlight ? "kpi-mini-card kpi-mini-card--highlight" : "kpi-mini-card";
+          return (
+            '<div class="col-6 col-lg-3">' +
+            '  <div class="' + cls + '">' +
+            '    <div class="kpi-label">' + escapeHtml(k.label) + "</div>" +
+            '    <div class="h4 fw-bold my-1" style="color: var(--board-bg-deep);">' + escapeHtml(String(k.value)) + "</div>" +
+            '    <div class="small text-muted">' + escapeHtml(k.sub) + "</div>" +
+            "  </div>" +
+            "</div>"
+          );
+        })
+        .join("");
+    }
+
+    if (cardsBox) {
+      cardsBox.innerHTML = quickCards
+        .map(function (c) {
+          return (
+            '<div class="col-md-4">' +
+            '  <div class="profile-hub-card">' +
+            '    <div>' +
+            '      <div class="d-flex align-items-center gap-2 mb-2">' +
+            '        <img src="' + c.icon + '" alt="" class="pixel-art" style="width: 36px; height: 36px; object-fit: contain;" aria-hidden="true">' +
+            '        <h3 class="h6 fw-bold mb-0" style="color: var(--board-bg-deep);">' + escapeHtml(c.title) + "</h3>" +
+            "      </div>" +
+            '      <p class="small text-muted mb-3">' + escapeHtml(c.desc) + "</p>" +
+            "    </div>" +
+            '    <a href="' + c.href + '" class="btn btn-outline-brand btn-sm w-100">' + escapeHtml(c.cta) + "</a>" +
+            "  </div>" +
+            "</div>"
+          );
+        })
+        .join("");
+    }
+  }
+
+  // ========================================================================
+  // TelaPerfil — Minha Conta e Segurança (RN01, RN05, RF03/RF05/RF07, RN08)
+  // ========================================================================
+  function initPerfilPage() {
+    var guardBox = document.getElementById("perfil-guard");
+    var contentBox = document.getElementById("perfil-content");
+    if (!guardBox || !contentBox) return;
+
+    var session = App.storage.getSession();
+    if (!session) {
+      contentBox.classList.add("d-none");
+      guardBox.classList.remove("d-none");
+      guardBox.innerHTML =
+        '<div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0">' +
+        '  <span><strong>Autenticação necessária (RF01):</strong> Faça login para visualizar e gerenciar os dados da sua conta.</span>' +
+        '  <a href="../TelaLogin/main.html" class="btn btn-sm btn-brand">Ir para Login</a>' +
+        "</div>";
+      return;
+    }
+
+    guardBox.classList.add("d-none");
+    contentBox.classList.remove("d-none");
+
+    var feedback = document.getElementById("perfil-feedback");
+    var mascoteImg = document.getElementById("perfil-mascote-img");
+    var record = session.entity ? App.storage.getById(session.entity, session.id) : null;
+
+    document.getElementById("perfil-resumo-nome").textContent = session.nome;
+    document.getElementById("perfil-resumo-badge").textContent =
+      session.perfil === "administrador" ? "Acesso Global" : session.perfil;
+    document.getElementById("perfil-resumo-meta").textContent =
+      "Login: " + session.login + (record && record.inscricao ? " · Inscrição: " + record.inscricao : " · Conta administrativa demo");
+
+    // Painel exclusivo do Aluno (pontos/XP, combo, partidas, acerto e dificuldades Quadro 1)
+    var alunoPanel = document.getElementById("perfil-aluno-panel");
+    if (alunoPanel) {
+      if (session.perfil === "aluno" && record) {
+        var activityLabels = {
+          numeros: "Conhecendo os Números",
+          "ligar-pontos": "Ligar os Pontos",
+          sequencia: "Números em Sequência",
+          adicao: "Adição (+)",
+          subtracao: "Subtração (−)",
+          multiplicacao: "Multiplicação (×)",
+          divisao: "Divisão (÷)"
+        };
+        var mineSessions = App.rules.listVisibleGameSessions().slice().sort(function (a, b) {
+          return String(b.timestamp || "").localeCompare(String(a.timestamp || ""));
+        });
+        var totalXp = 0;
+        var maxCombo = 0;
+        var totalHits = 0;
+        var totalMisses = 0;
+        mineSessions.forEach(function (gs) {
+          totalXp += Number(gs.xp) || 0;
+          if ((Number(gs.comboMax) || 0) > maxCombo) maxCombo = Number(gs.comboMax) || 0;
+          totalHits += Number(gs.acertos) || 0;
+          totalMisses += Number(gs.erros) || 0;
+        });
+        var totalTry = totalHits + totalMisses;
+        var taxaAcerto = totalTry > 0 ? Math.round((totalHits / totalTry) * 100) : 0;
+
+        var catalog = App.storage.QUADRO1_DIFICULDADES || [];
+        var catalogMap = {};
+        catalog.forEach(function (item) {
+          catalogMap[item.nome] = item.manifestacao || "";
+        });
+
+        var difList = Array.isArray(record.dificuldades) ? record.dificuldades : [];
+        var difHtml = difList.length
+          ? difList
+              .map(function (nomeDif) {
+                var manif = catalogMap[nomeDif] || "Dificuldade registrada no acompanhamento pedagógico.";
+                return (
+                  '<div class="student-dif-item mb-2">' +
+                  '  <div class="fw-semibold small" style="color: var(--board-bg-deep);">' + escapeHtml(nomeDif) + "</div>" +
+                  '  <div class="small text-muted">' + escapeHtml(manif) + "</div>" +
+                  "</div>"
+                );
+              })
+              .join("")
+          : '<p class="small text-muted mb-0">Nenhuma dificuldade registrada no momento pelo professor responsável.</p>';
+
+        var obsHtml = record.observacoesDificuldade
+          ? '<div class="alert alert-light border small mt-2 mb-0"><strong>Observação do professor:</strong> ' +
+            escapeHtml(record.observacoesDificuldade) +
+            "</div>"
+          : "";
+
+        var recentRows = mineSessions.slice(0, 6).map(function (gs) {
+          var dt = gs.timestamp ? new Date(gs.timestamp).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+          return (
+            "<tr>" +
+            '<td class="fw-semibold">' + escapeHtml(activityLabels[gs.atividade] || gs.atividade) + "</td>" +
+            "<td>" + (Number(gs.acertos) || 0) + " / " + (Number(gs.erros) || 0) + "</td>" +
+            "<td><strong>" + (Number(gs.xp) || 0) + " XP</strong></td>" +
+            "<td>×" + (Number(gs.comboMax) || 0) + "</td>" +
+            '<td class="text-muted">' + escapeHtml(dt) + "</td>" +
+            "</tr>"
+          );
+        }).join("");
+
+        var historyHtml = recentRows
+          ? '<div class="table-responsive mt-3"><table class="table table-sm align-middle crud-table mb-0">' +
+            "<thead><tr><th>Atividade</th><th>Acertos / Erros</th><th>XP</th><th>Combo Máx.</th><th>Data</th></tr></thead>" +
+            "<tbody>" + recentRows + "</tbody></table></div>"
+          : '<p class="small text-muted mt-2 mb-0">Você ainda não concluiu partidas. Clique em "Ir para Jogos" para começar!</p>';
+
+        alunoPanel.className = "p-3 p-md-4 rounded-3 border mb-4";
+        alunoPanel.style.backgroundColor = "#ffffff";
+        alunoPanel.innerHTML =
+          '<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-3">' +
+          '  <div>' +
+          '    <h2 id="titulo-evolucao-aluno" class="h5 fw-bold mb-0" style="color: var(--board-bg-deep);">Meus Pontos e Dificuldades</h2>' +
+          '    <p class="small text-muted mb-0">Resumo das suas partidas e dos focos pedagógicos acompanhados no Quadro 1 (Vieira, 2004).</p>' +
+          "  </div>" +
+          '  <a href="../TelaJogos/index.html" class="btn btn-brand btn-sm text-nowrap"><i class="bi bi-controller me-1" aria-hidden="true"></i>Ir para Jogos</a>' +
+          "</div>" +
+          '<div class="row g-2 mb-3">' +
+          '  <div class="col-6 col-md-3"><div class="kpi-mini-card kpi-mini-card--highlight"><div class="kpi-label">Pontos / XP</div><div class="h4 fw-bold mb-0" style="color: var(--board-bg-deep);">' + totalXp + "</div></div></div>" +
+          '  <div class="col-6 col-md-3"><div class="kpi-mini-card"><div class="kpi-label">Combo Máximo</div><div class="h4 fw-bold mb-0" style="color: var(--board-bg-deep);">×' + maxCombo + "</div></div></div>" +
+          '  <div class="col-6 col-md-3"><div class="kpi-mini-card"><div class="kpi-label">Partidas</div><div class="h4 fw-bold mb-0" style="color: var(--board-bg-deep);">' + mineSessions.length + "</div></div></div>" +
+          '  <div class="col-6 col-md-3"><div class="kpi-mini-card"><div class="kpi-label">Taxa de Acerto</div><div class="h4 fw-bold mb-0" style="color: var(--board-bg-deep);">' + (totalTry > 0 ? taxaAcerto + "%" : "—") + '</div><div class="small text-muted">' + totalHits + " acerto(s)</div></div></div>" +
+          "</div>" +
+          '<div class="mb-3">' +
+          '  <h3 class="h6 fw-bold mb-2" style="color: var(--board-bg-deep);">Dificuldades Registradas (Quadro 1 — Vieira, 2004)</h3>' +
+          difHtml +
+          obsHtml +
+          "</div>" +
+          '<div>' +
+          '  <h3 class="h6 fw-bold mb-1" style="color: var(--board-bg-deep);">Últimas Partidas Jogadas</h3>' +
+          historyHtml +
+          "</div>";
+
+        if (mascoteImg) {
+          mascoteImg.src = "../assets/img/sprites/coruja-aprovado.png";
+          mascoteImg.alt = "Coruja mascote parabenizando a evolução do aluno";
+        }
+      } else {
+        alunoPanel.classList.add("d-none");
+        alunoPanel.innerHTML = "";
+      }
+    }
+
+    var fieldsContainer = document.getElementById("perfil-campos-container");
+    var dadosActions = document.getElementById("perfil-dados-actions");
+    var dadosHint = document.getElementById("perfil-dados-hint");
+    var formDados = document.getElementById("form-perfil-dados");
+    var formSenha = document.getElementById("form-perfil-senha");
+    var senhaFeedback = document.getElementById("perfil-senha-feedback");
+    var btnInativar = document.getElementById("btn-perfil-inativar");
+    var btnExcluir = document.getElementById("btn-perfil-excluir");
+    var dangerHint = document.getElementById("perfil-danger-hint");
+
+    function fieldHtml(id, name, label, value, opts) {
+      var o = opts || {};
+      var ro = o.immutable ? ' readonly disabled' : "";
+      var badge = o.immutable ? ' <span class="badge text-bg-secondary" style="font-size:0.65rem;">Imutável RN05</span>' : "";
+      var mask = o.mask ? ' data-mask="' + o.mask + '"' : "";
+      var type = o.type || "text";
+      var col = o.col || "col-md-6";
+      return (
+        '<div class="' + col + '">' +
+        '  <label for="' + id + '" class="form-label">' + escapeHtml(label) + badge + "</label>" +
+        '  <input type="' + type + '" class="form-control" id="' + id + '" name="' + name + '" value="' + escapeHtml(value || "") + '"' + mask + ro + ">" +
+        "</div>"
+      );
+    }
+
+    if (!record) {
+      // Administrador demo
+      dadosHint.textContent = "A conta Administrador de demonstração é gerenciada em memória e possui acesso global ao sistema.";
+      fieldsContainer.innerHTML =
+        fieldHtml("pf-nome", "nome", "Nome", session.nome, { immutable: true, col: "col-12" }) +
+        fieldHtml("pf-login", "login", "Login", session.login, { immutable: true }) +
+        fieldHtml("pf-email", "email", "E-mail", session.email, { immutable: true });
+      if (dadosActions) dadosActions.innerHTML = '<a href="../TelaDashboard/index.html" class="btn btn-brand btn-sm">Abrir Painel Global</a>';
+      if (formSenha) setFormDisabled(formSenha, true);
+      if (btnInativar) btnInativar.disabled = true;
+      if (btnExcluir) btnExcluir.disabled = true;
+      if (dangerHint) dangerHint.textContent = "A conta Administrador demo não pode ser inativada ou excluída.";
+      return;
+    }
+
+    if (session.perfil === "prefeitura" || session.perfil === "escola") {
+      dadosHint.textContent = "CNPJ e Login são imutáveis após o cadastro (RN05). Os demais dados institucionais podem ser atualizados.";
+      fieldsContainer.innerHTML =
+        fieldHtml("pf-nome", "nome", "Nome Institucional", record.nome, { immutable: session.perfil === "escola", col: "col-12" }) +
+        fieldHtml("pf-cnpj", "cnpj", "CNPJ", record.cnpj, { immutable: true, mask: "cnpj" }) +
+        fieldHtml("pf-login", "login", "Login", record.login, { immutable: true }) +
+        fieldHtml("pf-resp", "funcionarioResponsavel", "Funcionário Responsável", record.funcionarioResponsavel, { col: "col-12" }) +
+        fieldHtml("pf-email", "email", "E-mail", record.email, { type: "email" }) +
+        fieldHtml("pf-tel", "telefone", "Telefone", record.telefone, { type: "tel", mask: "phone" }) +
+        fieldHtml("pf-end", "endereco", "Endereço", record.endereco, { col: "col-12" }) +
+        fieldHtml("pf-cid", "cidade", "Cidade", record.cidade) +
+        fieldHtml("pf-cep", "cep", "CEP", record.cep, { mask: "cep" });
+    } else if (session.perfil === "professor") {
+      dadosHint.textContent = "Nome e Matrícula são imutáveis (RN05). Você pode atualizar série, contato e endereço.";
+      fieldsContainer.innerHTML =
+        fieldHtml("pf-nome", "nome", "Nome Completo", record.nome, { immutable: true, col: "col-12" }) +
+        fieldHtml("pf-mat", "matricula", "Matrícula", record.matricula, { immutable: true }) +
+        fieldHtml("pf-serie", "serieLeciona", "Série(s) em que Leciona", record.serieLeciona) +
+        fieldHtml("pf-email", "email", "E-mail", record.email, { type: "email" }) +
+        fieldHtml("pf-tel", "telefone", "Telefone", record.telefone, { type: "tel", mask: "phone" }) +
+        fieldHtml("pf-end", "endereco", "Endereço", record.endereco, { col: "col-12" }) +
+        fieldHtml("pf-cid", "cidade", "Cidade", record.cidade) +
+        fieldHtml("pf-est", "estado", "Estado (UF)", record.estado);
+    } else if (session.perfil === "aluno") {
+      dadosHint.textContent = "Conforme RF08/RF09, seus dados cadastrais são gerenciados pelo professor responsável. Você pode acompanhar seu progresso nos jogos.";
+      fieldsContainer.innerHTML =
+        fieldHtml("pf-nome", "nome", "Nome do Aluno", record.nome, { immutable: true, col: "col-12" }) +
+        fieldHtml("pf-mat", "matricula", "Matrícula / RA", record.matricula, { immutable: true }) +
+        fieldHtml("pf-serie", "serie", "Ano / Série", record.serie, { immutable: true }) +
+        fieldHtml("pf-resp", "responsavel", "Responsável", record.responsavel, { immutable: true, col: "col-12" });
+      if (dadosActions) {
+        dadosActions.innerHTML = '<a href="../TelaJogos/index.html" class="btn btn-brand">Ir para Jogos</a>';
+      }
+      if (btnInativar) btnInativar.disabled = true;
+      if (btnExcluir) btnExcluir.disabled = true;
+      if (dangerHint) dangerHint.textContent = "A inativação ou exclusão de alunos é realizada apenas pelo professor responsável (RF09).";
+    }
+
+    bindMasks(fieldsContainer);
+
+    if (formDados && session.perfil !== "aluno") {
+      formDados.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var data = {};
+        formDados.querySelectorAll("input[name]").forEach(function (inp) {
+          data[inp.name] = inp.value;
+        });
+        var res = App.rules.updateOwnProfile(data);
+        if (!res.ok) {
+          var msgs = applyFieldErrors(formDados, res.errors);
+          showFeedback(feedback, "danger", msgs[0] || "Revise os campos informados.");
+          return;
+        }
+        clearFieldErrors(formDados);
+        showFeedback(feedback, "success", res.message);
+        if (mascoteImg) mascoteImg.src = "../assets/img/sprites/coruja-aprovado.png";
+        document.getElementById("perfil-resumo-nome").textContent = App.storage.getSession().nome;
+      });
+    }
+
+    if (formSenha) {
+      formSenha.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var atual = document.getElementById("perfil-senha-atual").value;
+        var nova = document.getElementById("perfil-nova-senha").value;
+        var conf = document.getElementById("perfil-confirma-senha").value;
+        var res = App.rules.changePassword(session.entity, session.id, atual, nova, conf);
+        if (!res.ok) {
+          showFeedback(senhaFeedback, "danger", res.error);
+          return;
+        }
+        formSenha.reset();
+        showFeedback(senhaFeedback, "success", res.message);
+        if (mascoteImg) mascoteImg.src = "../assets/img/sprites/coruja-aprovado.png";
+      });
+    }
+
+    if (btnInativar && !btnInativar.disabled) {
+      btnInativar.addEventListener("click", function () {
+        openRN08Confirm({
+          description: 'Confirmar inativação da sua conta "' + session.nome + '"? Você será desconectado.',
+          confirmLabel: "Inativar Minha Conta",
+          onConfirm: function (pwd) {
+            return App.rules.toggleStatusWithAuth(session.entity, session.id, false, pwd);
+          },
+          onSuccess: function () {
+            App.storage.clearSession();
+            global.location.href = "../TelaLogin/main.html";
+          }
+        });
+      });
+    }
+
+    if (btnExcluir && !btnExcluir.disabled) {
+      btnExcluir.addEventListener("click", function () {
+        openRN08Confirm({
+          description: 'Excluir permanentemente sua conta "' + session.nome + '"? Esta ação não pode ser desfeita.',
+          confirmLabel: "Excluir Permanentemente",
+          onConfirm: function (pwd) {
+            return App.rules.removeWithAuth(session.entity, session.id, pwd);
+          },
+          onSuccess: function () {
+            App.storage.clearSession();
+            global.location.href = "../TelaLogin/main.html";
+          }
+        });
+      });
+    }
+  }
+
+  // ========================================================================
   // Bootstrap inicial da camada
   // ========================================================================
   function init() {
@@ -1404,7 +2237,9 @@
     bindMasks(document);
 
     var page = document.body ? document.body.getAttribute("data-page") : "";
-    if (page === "login") initLoginPage();
+    if (page === "inicio-perfil") initInicioPerfilPage();
+    else if (page === "perfil") initPerfilPage();
+    else if (page === "login") initLoginPage();
     else if (page === "register-geral") initRegisterGeralPage();
     else if (page === "register-prefeitura") initPrefeituraPage();
     else if (page === "register-escola") initEscolaPage();

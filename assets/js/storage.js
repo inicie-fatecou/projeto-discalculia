@@ -1,8 +1,9 @@
 /* ==========================================================================
-   Discalculando — Camada de Persistência Local (assets/js/storage.js)
-   Persistência em localStorage com versionamento de schema, seed inicial
-   de demonstração e CRUD completo para Prefeituras, Escolas, Professores,
-   Alunos e Dificuldades.
+   Discalculando — Camada de Persistência Local e Portabilidade (storage.js)
+   - Persistência em localStorage (`discalculando_db_v1`) com schema v2
+     (migração automática não destrutiva de v1 -> v2)
+   - Catálogo completo das 11 dificuldades do Quadro 1 (Vieira, 2004, p. 116)
+   - CRUD completo + Exportação/Importação JSON validada (RNF05 / RNF07)
    ========================================================================== */
 
 (function (global) {
@@ -12,14 +13,85 @@
 
   var STORAGE_KEY = "discalculando_db_v1";
   var SESSION_KEY = "discalculando_session_v1";
-  var SCHEMA_VERSION = 1;
+  var SCHEMA_VERSION = 3;
 
   var VALID_ENTITIES = [
     "prefeituras",
     "escolas",
     "professores",
     "alunos",
-    "dificuldades"
+    "dificuldades",
+    "gameSessions"
+  ];
+
+  // Quadro 1 – Dificuldades relacionadas à Discalculia (Vieira, 2004, p. 116 — Readme.pdf págs. 23–24)
+  var QUADRO1_DIFICULDADES = [
+    {
+      id: "dif-1",
+      nome: "Dificuldade na identificação de números",
+      manifestacao: "Trocar os algarismos 6 e 9, 2 e 5, ou dizer dois quando o algarismo é quatro.",
+      ativo: true
+    },
+    {
+      id: "dif-2",
+      nome: "Incapacidade para estabelecer correspondência recíproca",
+      manifestacao: "Dizer o número em uma velocidade e expressar, oralmente, em outra.",
+      ativo: true
+    },
+    {
+      id: "dif-3",
+      nome: "Escassa habilidade para contar compreensivamente",
+      manifestacao: "Decorar rotina dos números, déficit de memória, nomear incorretamente números de dias/estações/férias.",
+      ativo: true
+    },
+    {
+      id: "dif-4",
+      nome: "Dificuldade na compreensão dos conjuntos",
+      manifestacao: "Compreender de maneira equivocada o significado de um grupo ou coleção de objetos.",
+      ativo: true
+    },
+    {
+      id: "dif-5",
+      nome: "Dificuldade na conservação",
+      manifestacao: "Não compreender que os valores 6 e 4 + 2 ou 5 + 1 se correspondem.",
+      ativo: true
+    },
+    {
+      id: "dif-6",
+      nome: "Dificuldade no cálculo",
+      manifestacao: "Déficit de memória e confusão na direcionalidade ou apresentação das operações a realizar.",
+      ativo: true
+    },
+    {
+      id: "dif-7",
+      nome: "Dificuldade na compreensão do conceito de medida",
+      manifestacao: "Não conseguir fazer estimativas acertadas ao dispor medidas em unidades precisas.",
+      ativo: true
+    },
+    {
+      id: "dif-8",
+      nome: "Dificuldade para aprender a dizer as horas",
+      manifestacao: "Dificuldade na compreensão de minutos e segundos ao ler relógios.",
+      ativo: true
+    },
+    {
+      id: "dif-9",
+      nome: "Dificuldade na compreensão do valor das moedas",
+      manifestacao: "Problemas na conservação da quantidade em moedas (ex.: 1 moeda de 25 = 5 moedas de 5).",
+      ativo: true
+    },
+    {
+      id: "dif-10",
+      nome: "Dificuldade na compreensão da linguagem matemática e dos símbolos",
+      manifestacao: "Confusão com adição, subtração, multiplicação, divisão e símbolos (+, −, ×, ÷).",
+      ativo: true
+    },
+    {
+      id: "dif-11",
+      nome: "Dificuldade em resolver problemas orais",
+      manifestacao: "Déficit de decodificação e compreensão leitora que impede interpretar problemas orais.",
+      ativo: true
+    }
   ];
 
   function clone(obj) {
@@ -37,17 +109,7 @@
         professores: 2,
         alunos: 2
       },
-      dificuldades: [
-        { id: "dif-1", nome: "Identificação de números (ex.: trocar 6 e 9, 2 e 5)", ativo: true },
-        { id: "dif-2", nome: "Correspondência recíproca e contagem compreensiva", ativo: true },
-        { id: "dif-3", nome: "Sequência numérica e compreensão de conjuntos", ativo: true },
-        { id: "dif-4", nome: "Conservação de quantidades", ativo: true },
-        { id: "dif-5", nome: "Cálculo básico (adição e subtração)", ativo: true },
-        { id: "dif-6", nome: "Operações de multiplicação e divisão", ativo: true },
-        { id: "dif-7", nome: "Linguagem matemática e símbolos (+, −, ×, ÷)", ativo: true },
-        { id: "dif-8", nome: "Conceito de medida, horas e valor das moedas", ativo: true },
-        { id: "dif-9", nome: "Resolução de problemas orais", ativo: true }
-      ],
+      dificuldades: clone(QUADRO1_DIFICULDADES),
       prefeituras: [
         {
           id: "pref-1",
@@ -203,6 +265,8 @@
           inscricao: "ALU-2024-0001",
           nome: "Lucas Gabriel Oliveira",
           matricula: "RA-2024001",
+          login: "ra-2024001",
+          senha: "aluno123",
           dataNascimento: "2015-04-12",
           sexo: "M",
           serie: "3-ano",
@@ -216,8 +280,8 @@
           cidade: "Ourinhos",
           estado: "SP",
           dificuldades: [
-            "Identificação de números (ex.: trocar 6 e 9, 2 e 5)",
-            "Cálculo básico (adição e subtração)"
+            "Dificuldade na identificação de números",
+            "Dificuldade no cálculo"
           ],
           observacoesDificuldade: "Confunde os algarismos 6 e 9 em exercícios rápidos.",
           perfil: "aluno",
@@ -230,6 +294,8 @@
           inscricao: "ALU-2024-0002",
           nome: "Sofia Helena Santos",
           matricula: "RA-2024002",
+          login: "ra-2024002",
+          senha: "aluno123",
           dataNascimento: "2016-08-25",
           sexo: "F",
           serie: "2-ano",
@@ -243,8 +309,8 @@
           cidade: "Ourinhos",
           estado: "SP",
           dificuldades: [
-            "Sequência numérica e compreensão de conjuntos",
-            "Linguagem matemática e símbolos (+, −, ×, ÷)"
+            "Dificuldade na compreensão dos conjuntos",
+            "Dificuldade na compreensão da linguagem matemática e dos símbolos"
           ],
           observacoesDificuldade: "Responde muito bem a atividades visuais em lousa.",
           perfil: "aluno",
@@ -252,8 +318,124 @@
           createdAt: now,
           updatedAt: now
         }
+      ],
+      gameSessions: [
+        {
+          id: "gs-1",
+          alunoId: "alu-1",
+          usuarioLogin: "ra-2024001",
+          usuarioNome: "Lucas Gabriel Oliveira",
+          perfil: "aluno",
+          atividade: "adicao",
+          nivel: "fund1",
+          acertos: 5,
+          erros: 1,
+          xp: 75,
+          comboMax: 3,
+          timestamp: "2026-12-23T14:20:00.000Z"
+        },
+        {
+          id: "gs-2",
+          alunoId: "alu-1",
+          usuarioLogin: "ra-2024001",
+          usuarioNome: "Lucas Gabriel Oliveira",
+          perfil: "aluno",
+          atividade: "ligar-pontos",
+          nivel: "fund1",
+          acertos: 2,
+          erros: 0,
+          xp: 50,
+          comboMax: 2,
+          timestamp: "2026-12-24T10:15:00.000Z"
+        },
+        {
+          id: "gs-3",
+          alunoId: "alu-2",
+          usuarioLogin: "ra-2024002",
+          usuarioNome: "Sofia Helena Santos",
+          perfil: "aluno",
+          atividade: "sequencia",
+          nivel: "fund1",
+          acertos: 3,
+          erros: 1,
+          xp: 75,
+          comboMax: 2,
+          timestamp: "2026-12-24T15:40:00.000Z"
+        },
+        {
+          id: "gs-4",
+          alunoId: "alu-2",
+          usuarioLogin: "ra-2024002",
+          usuarioNome: "Sofia Helena Santos",
+          perfil: "aluno",
+          atividade: "subtracao",
+          nivel: "fund1",
+          acertos: 4,
+          erros: 2,
+          xp: 60,
+          comboMax: 2,
+          timestamp: "2026-12-25T11:05:00.000Z"
+        }
       ]
     };
+  }
+
+  function extractMaxSequence(items) {
+    var maxSeq = items.length;
+    items.forEach(function (item) {
+      var m = String(item.inscricao || "").match(/(\d+)$/);
+      if (m) {
+        var n = parseInt(m[1], 10);
+        if (!isNaN(n) && n > maxSeq) maxSeq = n;
+      }
+    });
+    return maxSeq;
+  }
+
+  function normalizeCounters(db) {
+    db.counters = db.counters || {};
+    ["prefeituras", "escolas", "professores", "alunos"].forEach(function (ent) {
+      var current = Number(db.counters[ent]) || 0;
+      var computed = extractMaxSequence(db[ent] || []);
+      db.counters[ent] = Math.max(current, computed);
+    });
+    return db;
+  }
+
+  function migrateSchema(parsed) {
+    var migrated = clone(parsed);
+    VALID_ENTITIES.forEach(function (key) {
+      if (!Array.isArray(migrated[key])) {
+        migrated[key] = [];
+      }
+    });
+
+    // Migração v1 -> v2 -> v3: catálogo Quadro 1 (Vieira, 2004), credenciais aluno e gameSessions
+    var origVer = Number(migrated.schemaVersion) || 1;
+    if (migrated.dificuldades.length < QUADRO1_DIFICULDADES.length) {
+      migrated.dificuldades = clone(QUADRO1_DIFICULDADES);
+    }
+    if (origVer < 2) {
+      migrated.alunos = migrated.alunos.map(function (a) {
+        if (!a.login && a.matricula) {
+          a.login = String(a.matricula).toLowerCase();
+        }
+        if (!a.senha) {
+          a.senha = "aluno123";
+        }
+        return a;
+      });
+    }
+
+    if (origVer < 3) {
+      if (!Array.isArray(migrated.gameSessions)) {
+        migrated.gameSessions = [];
+      }
+    }
+
+    migrated.schemaVersion = SCHEMA_VERSION;
+    normalizeCounters(migrated);
+    return migrated;
   }
 
   function assertEntity(entity) {
@@ -265,6 +447,7 @@
   function save(db) {
     db.schemaVersion = SCHEMA_VERSION;
     db.updatedAt = new Date().toISOString();
+    normalizeCounters(db);
     global.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     return clone(db);
   }
@@ -276,22 +459,18 @@
     }
     try {
       var parsed = JSON.parse(raw);
-      if (!parsed || parsed.schemaVersion !== SCHEMA_VERSION) {
+      if (!parsed || typeof parsed !== "object") {
         return save(buildSeedData());
+      }
+      if (parsed.schemaVersion !== SCHEMA_VERSION) {
+        return save(migrateSchema(parsed));
       }
       VALID_ENTITIES.forEach(function (key) {
         if (!Array.isArray(parsed[key])) {
           parsed[key] = [];
         }
       });
-      if (!parsed.counters) {
-        parsed.counters = {
-          prefeituras: parsed.prefeituras.length,
-          escolas: parsed.escolas.length,
-          professores: parsed.professores.length,
-          alunos: parsed.alunos.length
-        };
-      }
+      normalizeCounters(parsed);
       return parsed;
     } catch (_err) {
       return save(buildSeedData());
@@ -390,6 +569,257 @@
     return next;
   }
 
+  // ========================================================================
+  // Portabilidade de Dados — Exportação e Importação JSON (RNF05 / RNF07)
+  // ========================================================================
+  function exportDatabase() {
+    var db = load();
+    return {
+      app: "Discalculando",
+      storageKey: STORAGE_KEY,
+      schemaVersion: SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      data: clone(db)
+    };
+  }
+
+  function validateImportPayload(rawInput) {
+    var errors = [];
+    var parsed = rawInput;
+
+    if (typeof rawInput === "string") {
+      try {
+        parsed = JSON.parse(rawInput);
+      } catch (e) {
+        return { ok: false, errors: ["Arquivo JSON inválido: " + e.message] };
+      }
+    }
+
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { ok: false, errors: ["Estrutura raiz inválida: esperado um objeto JSON."] };
+    }
+
+    // Aceita envelope { app, storageKey, schemaVersion, data } ou snapshot direto do DB
+    var candidate = parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
+
+    if (parsed.storageKey && parsed.storageKey !== STORAGE_KEY) {
+      errors.push("Chave de armazenamento incompatível: esperado '" + STORAGE_KEY + "'.");
+    }
+
+    var ver = Number(candidate.schemaVersion || parsed.schemaVersion);
+    if (!Number.isInteger(ver) || (ver !== 1 && ver !== 2 && ver !== 3)) {
+      errors.push("Versão de schema não suportada (" + String(candidate.schemaVersion || parsed.schemaVersion || "ausente") + "). Suportadas: v1, v2 ou v3.");
+    }
+
+    var idIndex = {
+      prefeituras: {},
+      escolas: {},
+      professores: {},
+      alunos: {}
+    };
+
+    function isNonEmptyString(v) {
+      return typeof v === "string" && v.trim().length > 0;
+    }
+
+    function isNonNegNumber(v) {
+      return typeof v === "number" && Number.isFinite(v) && v >= 0;
+    }
+
+    ["prefeituras", "escolas", "professores", "alunos"].forEach(function (col) {
+      if (!Array.isArray(candidate[col])) {
+        errors.push("Coleção obrigatória ausente ou inválida: '" + col + "' (esperado array).");
+        return;
+      }
+
+      candidate[col].forEach(function (rec, idx) {
+        if (!rec || typeof rec !== "object" || Array.isArray(rec)) {
+          errors.push("Registro inválido em '" + col + "' posição " + idx + ".");
+          return;
+        }
+        if (!isNonEmptyString(rec.id)) {
+          errors.push("Campo 'id' ausente ou inválido em '" + col + "' posição " + idx + ".");
+        } else if (idIndex[col][rec.id]) {
+          errors.push("ID duplicado '" + rec.id + "' em '" + col + "'.");
+        } else {
+          idIndex[col][rec.id] = true;
+        }
+        if (!isNonEmptyString(rec.nome)) {
+          errors.push("Campo 'nome' ausente ou inválido em '" + col + "' posição " + idx + ".");
+        }
+        if (rec.ativo !== undefined && typeof rec.ativo !== "boolean") {
+          errors.push("Campo 'ativo' deve ser booleano em '" + col + "' posição " + idx + ".");
+        }
+
+        // Validações específicas por entidade
+        if (col === "escolas" && !isNonEmptyString(rec.prefeituraId)) {
+          errors.push("Escola na posição " + idx + " sem 'prefeituraId' válido (RN02).");
+        }
+        if (col === "professores") {
+          if (!isNonEmptyString(rec.matricula)) {
+            errors.push("Professor na posição " + idx + " sem 'matricula' válida.");
+          }
+          if (rec.escolaIds !== undefined) {
+            if (!Array.isArray(rec.escolaIds) || rec.escolaIds.some(function (eid) { return !isNonEmptyString(eid); })) {
+              errors.push("Campo 'escolaIds' inválido no professor posição " + idx + " (esperado array de IDs).");
+            }
+          }
+        }
+        if (col === "alunos") {
+          if (!isNonEmptyString(rec.matricula)) {
+            errors.push("Aluno na posição " + idx + " sem 'matricula' válida.");
+          }
+          if (!isNonEmptyString(rec.escolaId)) {
+            errors.push("Aluno na posição " + idx + " sem 'escolaId' válido.");
+          }
+          if (rec.dificuldades !== undefined) {
+            if (!Array.isArray(rec.dificuldades) || rec.dificuldades.some(function (d) { return typeof d !== "string"; })) {
+              errors.push("Campo 'dificuldades' inválido no aluno posição " + idx + " (esperado array de strings).");
+            }
+          }
+        }
+      });
+    });
+
+    // Integridade referencial entre entidades (RN02 / vínculos)
+    if (Array.isArray(candidate.escolas) && Array.isArray(candidate.prefeituras)) {
+      candidate.escolas.forEach(function (esc, idx) {
+        if (esc && isNonEmptyString(esc.prefeituraId) && !idIndex.prefeituras[esc.prefeituraId]) {
+          errors.push("Escola na posição " + idx + " referencia 'prefeituraId' inexistente ('" + esc.prefeituraId + "').");
+        }
+      });
+    }
+    if (Array.isArray(candidate.alunos) && Array.isArray(candidate.escolas)) {
+      candidate.alunos.forEach(function (alu, idx) {
+        if (alu && isNonEmptyString(alu.escolaId) && !idIndex.escolas[alu.escolaId]) {
+          errors.push("Aluno na posição " + idx + " referencia 'escolaId' inexistente ('" + alu.escolaId + "').");
+        }
+      });
+    }
+
+    if (candidate.dificuldades !== undefined) {
+      if (!Array.isArray(candidate.dificuldades)) {
+        errors.push("Coleção 'dificuldades' deve ser um array.");
+      } else {
+        candidate.dificuldades.forEach(function (d, idx) {
+          if (!d || typeof d !== "object" || Array.isArray(d)) {
+            errors.push("Item inválido em 'dificuldades' posição " + idx + ".");
+          }
+        });
+      }
+    }
+
+    if (candidate.gameSessions !== undefined) {
+      if (!Array.isArray(candidate.gameSessions)) {
+        errors.push("Coleção 'gameSessions' deve ser um array.");
+      } else {
+        var seenGsIds = {};
+        candidate.gameSessions.forEach(function (gs, idx) {
+          if (!gs || typeof gs !== "object" || Array.isArray(gs)) {
+            errors.push("Registro inválido em 'gameSessions' posição " + idx + ".");
+            return;
+          }
+          if (gs.id !== undefined) {
+            if (!isNonEmptyString(gs.id)) {
+              errors.push("Campo 'id' inválido em 'gameSessions' posição " + idx + ".");
+            } else if (seenGsIds[gs.id]) {
+              errors.push("ID duplicado '" + gs.id + "' em 'gameSessions'.");
+            } else {
+              seenGsIds[gs.id] = true;
+            }
+          }
+          if (!isNonEmptyString(gs.atividade)) {
+            errors.push("Campo 'atividade' ausente ou inválido em 'gameSessions' posição " + idx + ".");
+          }
+          if (gs.alunoId !== undefined && gs.alunoId !== null && !isNonEmptyString(gs.alunoId)) {
+            errors.push("Campo 'alunoId' inválido em 'gameSessions' posição " + idx + ".");
+          }
+          if (!isNonNegNumber(gs.acertos)) {
+            errors.push("Campo 'acertos' deve ser número >= 0 em 'gameSessions' posição " + idx + ".");
+          }
+          if (!isNonNegNumber(gs.erros)) {
+            errors.push("Campo 'erros' deve ser número >= 0 em 'gameSessions' posição " + idx + ".");
+          }
+          if (!isNonNegNumber(gs.xp)) {
+            errors.push("Campo 'xp' deve ser número >= 0 em 'gameSessions' posição " + idx + ".");
+          }
+          if (gs.comboMax !== undefined && !isNonNegNumber(gs.comboMax)) {
+            errors.push("Campo 'comboMax' deve ser número >= 0 em 'gameSessions' posição " + idx + ".");
+          }
+          if (!isNonEmptyString(gs.timestamp) || isNaN(Date.parse(gs.timestamp))) {
+            errors.push("Campo 'timestamp' ausente ou inválido em 'gameSessions' posição " + idx + ".");
+          }
+        });
+      }
+    }
+
+    if (errors.length > 0) {
+      var capped = errors.length > 10 ? errors.slice(0, 10).concat(["... e mais " + (errors.length - 10) + " inconsistência(s)."]) : errors;
+      return { ok: false, errors: capped };
+    }
+
+    var normalizedDb = migrateSchema(candidate);
+    if (normalizedDb.dificuldades.length === 0) {
+      normalizedDb.dificuldades = clone(QUADRO1_DIFICULDADES);
+    }
+
+    var summary = {
+      schemaVersion: normalizedDb.schemaVersion,
+      prefeituras: normalizedDb.prefeituras.length,
+      escolas: normalizedDb.escolas.length,
+      professores: normalizedDb.professores.length,
+      alunos: normalizedDb.alunos.length,
+      dificuldades: normalizedDb.dificuldades.length,
+      gameSessions: normalizedDb.gameSessions.length
+    };
+
+    return {
+      ok: true,
+      errors: [],
+      summary: summary,
+      normalizedDb: normalizedDb
+    };
+  }
+
+  function importDatabase(rawOrValidated) {
+    var validation =
+      rawOrValidated && rawOrValidated.normalizedDb
+        ? { ok: true, normalizedDb: rawOrValidated.normalizedDb, summary: rawOrValidated.summary }
+        : validateImportPayload(rawOrValidated);
+
+    if (!validation.ok) {
+      return validation;
+    }
+
+    save(validation.normalizedDb);
+
+    // Se a sessão atual pertencer a um usuário inexistente no novo snapshot, limpa a sessão
+    var session = getSession();
+    if (session && session.entity) {
+      var exists = getById(session.entity, session.id);
+      if (!exists) {
+        clearSession();
+      }
+    }
+
+    return {
+      ok: true,
+      summary: validation.summary,
+      message:
+        "Dados importados com sucesso (" +
+        validation.summary.prefeituras +
+        " prefeitura(s), " +
+        validation.summary.escolas +
+        " escola(s), " +
+        validation.summary.professores +
+        " professor(es), " +
+        validation.summary.alunos +
+        " aluno(s), " +
+        validation.summary.gameSessions +
+        " partida(s))."
+    };
+  }
+
   function getSession() {
     var raw = global.localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
@@ -412,6 +842,7 @@
   App.storage = {
     SCHEMA_VERSION: SCHEMA_VERSION,
     STORAGE_KEY: STORAGE_KEY,
+    QUADRO1_DIFICULDADES: clone(QUADRO1_DIFICULDADES),
     load: load,
     save: save,
     reset: reset,
@@ -422,6 +853,9 @@
     setActiveStatus: setActiveStatus,
     remove: remove,
     nextCounter: nextCounter,
+    exportDatabase: exportDatabase,
+    validateImportPayload: validateImportPayload,
+    importDatabase: importDatabase,
     getSession: getSession,
     setSession: setSession,
     clearSession: clearSession
