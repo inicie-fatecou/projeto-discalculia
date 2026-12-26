@@ -29,6 +29,9 @@
             <li class="nav-item">
               <a class="nav-link active" aria-current="page" href="./index.html">Jogos</a>
             </li>
+            <li class="nav-item d-none" data-nav-dashboard>
+              <a class="nav-link" href="../TelaDashboard/index.html">Painel</a>
+            </li>
             <li class="nav-item dropdown">
               <a class="nav-link dropdown-toggle" href="../TelaRegisterGeral/index.html" id="menuCadastros" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 Cadastros
@@ -74,11 +77,19 @@
           <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-toggle-sound" aria-pressed="true" title="Ativar ou silenciar sons de feedback">
             <span aria-hidden="true">🔊</span> Som ligado
           </button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-toggle-tts" aria-pressed="false" title="Ativar ou desativar leitura em voz alta do enunciado e feedback (speechSynthesis)">
+            <span aria-hidden="true">🗣️</span> Leitura: desligada
+          </button>
           <div class="badge text-bg-light border text-dark py-2 px-3">
             XP: <strong id="game-score">0</strong> · Combo: <strong id="game-streak">0</strong>
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- Mini-resumo de evolução do aluno logado (gameSessions) -->
+    <section class="section-surface mb-4 py-3" aria-label="Resumo de evolução do jogador">
+      <div id="game-progress-summary"></div>
     </section>
 
     <div class="row g-4 align-items-start">
@@ -130,10 +141,13 @@
 
           <div class="owl-coach-box" role="status" aria-live="polite">
             <img id="owl-coach-img" src="../assets/img/sprites/coruja-geometria.png" alt="Coruja mascote incentivando o aluno" class="mascote-coach-img pixel-art">
-            <div class="small">
+            <div class="small flex-grow-1">
               <div class="fw-bold" style="color: var(--chalk-accent);">Coruja Discalculando diz:</div>
               <div id="owl-speech-text">Olá! Escolha uma atividade ao lado e pratique no seu ritmo. Você consegue!</div>
             </div>
+            <button type="button" class="btn btn-sm btn-outline-light flex-shrink-0" id="btn-read-owl" title="Ouvir a mensagem atual em voz alta">
+              <span aria-hidden="true">🗣️</span> Ouvir
+            </button>
           </div>
         </div>
       </section>

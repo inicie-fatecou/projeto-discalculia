@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minha Conta e Segurança — Discalculando</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../assets/css/theme.css">
+</head>
+<body data-page="perfil">
+  <a class="skip-link" href="#conteudo-principal">Pular para os dados da conta</a>
+
+  <header>
+    <nav class="navbar navbar-expand-lg site-navbar sticky-top" aria-label="Navegação principal">
+      <div class="container">
+        <a class="navbar-brand" href="../TelaHome/index.html">
+          <img src="../assets/img/brand/coruja-cabecalho.png" alt="Logo Coruja Discalculando" class="brand-badge-sprite pixel-art">
+          <span>Discalculando</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarPrincipal" aria-controls="navbarPrincipal" aria-expanded="false" aria-label="Alternar menu de navegação">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarPrincipal">
+          <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-1">
+            <li class="nav-item">
+              <a class="nav-link" href="../TelaHome/index.html">Início</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../TelaJogos/index.html">Jogos</a>
+            </li>
+            <li class="nav-item d-none" data-nav-dashboard>
+              <a class="nav-link" href="../TelaDashboard/index.html">Painel</a>
+            </li>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="../TelaRegisterGeral/index.html" id="menuCadastros" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                Cadastros
+              </a>
+              <ul class="dropdown-menu" aria-labelledby="menuCadastros">
+                <li><a class="dropdown-item" href="../TelaRegisterGeral/index.html">Central de Cadastros</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
+                <li><a class="dropdown-item" href="../TelaRegisterEscola/main.html">Escola</a></li>
+                <li><a class="dropdown-item" href="../TelaRegisterProfessor/index.html">Professor</a></li>
+                <li><a class="dropdown-item" href="../TelaRegisterAluno/main.html">Aluno</a></li>
+              </ul>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../TelaSobre/index.html">Sobre</a>
+            </li>
+          </ul>
+
+          <div class="d-flex flex-column flex-lg-row gap-2 nav-actions">
+            <a href="../TelaLogin/main.html" class="btn btn-outline-brand">Entrar</a>
+            <a href="../TelaRegisterGeral/index.html" class="btn btn-brand">Cadastrar</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="conteudo-principal" class="board-wrapper">
+    <section class="board-stage board-stage--centered" aria-labelledby="titulo-perfil">
+      <div class="board-card board-card--lg">
+        <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-3 mb-4 pb-3 border-bottom">
+          <div>
+            <h1 id="titulo-perfil" class="board-card-title">Minha Conta e Segurança</h1>
+            <p class="board-card-subtitle mb-0" id="perfil-subtitulo">
+              Gerencie seus dados permitidos (RN05), altere sua senha (RF03/RF05/RF07) e controle o status da conta (RN08).
+            </p>
+          </div>
+          <img id="perfil-mascote-img" src="../assets/img/sprites/coruja-anotando.png" alt="Coruja mascote gerenciando dados da conta" class="scene-sprite scene-sprite--compact pixel-art flex-shrink-0">
+        </div>
+
+        <div id="perfil-guard" class="d-none" role="status" aria-live="polite"></div>
+
+        <div id="perfil-content" class="d-none">
+          <div id="perfil-feedback" class="d-none" role="status" aria-live="polite"></div>
+
+          <!-- Resumo da conta logada -->
+          <div class="p-3 rounded-3 border mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2" style="background-color: var(--surface-soft);">
+            <div>
+              <div class="fw-bold" id="perfil-resumo-nome">—</div>
+              <div class="small text-muted" id="perfil-resumo-meta">—</div>
+            </div>
+            <span class="badge text-bg-success text-uppercase" id="perfil-resumo-badge">—</span>
+          </div>
+
+          <!-- Painel exclusivo do Aluno: pontos/XP, combo, partidas, acerto e dificuldades (Quadro 1) -->
+          <section id="perfil-aluno-panel" class="d-none mb-4" aria-labelledby="titulo-evolucao-aluno"></section>
+
+          <div class="row g-4">
+            <!-- Coluna 1: Edição de dados permitidos (RN05) -->
+            <div class="col-lg-7">
+              <div class="p-3 rounded-3 border h-100">
+                <h2 class="h5 fw-bold mb-2" style="color: var(--board-bg-deep);"><i class="bi bi-person-vcard me-1" aria-hidden="true"></i>Dados Cadastrais (RN05)</h2>
+                <p class="small text-muted mb-3" id="perfil-dados-hint">Campos imutáveis permanecem bloqueados conforme o perfil.</p>
+
+                <form id="form-perfil-dados" novalidate>
+                  <div class="row g-3" id="perfil-campos-container"></div>
+                  <div class="mt-3 d-flex flex-wrap gap-2" id="perfil-dados-actions">
+                    <button type="submit" class="btn btn-brand" id="btn-perfil-salvar"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Salvar Dados</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Coluna 2: Troca de senha + Zona de segurança -->
+            <div class="col-lg-5 d-flex flex-column gap-4">
+              <div class="p-3 rounded-3 border">
+                <h2 class="h5 fw-bold mb-2" style="color: var(--board-bg-deep);"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Alterar Senha (RN01 / RF03–RF07)</h2>
+                <div id="perfil-senha-feedback" class="d-none" role="status" aria-live="polite"></div>
+                <form id="form-perfil-senha" novalidate>
+                  <div class="mb-2">
+                    <label for="perfil-senha-atual" class="form-label">Senha Atual <span class="required-mark">*</span></label>
+                    <input type="password" class="form-control" id="perfil-senha-atual" autocomplete="current-password" required>
+                  </div>
+                  <div class="mb-2">
+                    <label for="perfil-nova-senha" class="form-label">Nova Senha <span class="required-mark">*</span></label>
+                    <input type="password" class="form-control" id="perfil-nova-senha" minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" required>
+                  </div>
+                  <div class="mb-3">
+                    <label for="perfil-confirma-senha" class="form-label">Confirmar Nova Senha <span class="required-mark">*</span></label>
+                    <input type="password" class="form-control" id="perfil-confirma-senha" minlength="6" autocomplete="new-password" required>
+                  </div>
+                  <button type="submit" class="btn btn-brand w-100" id="btn-perfil-trocar-senha"><i class="bi bi-key me-1" aria-hidden="true"></i>Atualizar Senha</button>
+                </form>
+              </div>
+
+              <div class="p-3 rounded-3 border border-danger-subtle" style="background-color: #fff8f8;">
+                <h2 class="h6 fw-bold text-danger mb-1"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Zona de Segurança (RN08)</h2>
+                <p class="small text-muted mb-3" id="perfil-danger-hint">
+                  Para inativar ou excluir sua própria conta é obrigatório confirmar sua senha atual.
+                </p>
+                <div class="d-grid gap-2" id="perfil-danger-actions">
+                  <button type="button" class="btn btn-outline-warning btn-sm fw-semibold" id="btn-perfil-inativar"><i class="bi bi-pause-circle me-1" aria-hidden="true"></i>Inativar Minha Conta</button>
+                  <button type="button" class="btn btn-outline-danger btn-sm fw-semibold" id="btn-perfil-excluir"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>Excluir Minha Conta</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer py-4">
+    <div class="container">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-6 small">
+          <strong>Discalculando</strong> — FATEC Ourinhos-SP · PPGMiT UNESP Bauru · SME Ourinhos-SP
+        </div>
+        <div class="col-md-6 text-md-end small">
+          <a href="../TelaHome/index.html" class="me-3">Início</a>
+          <a href="../TelaJogos/index.html" class="me-3">Jogos</a>
+          <a href="../TelaDashboard/index.html" class="me-3 d-none" data-nav-dashboard>Painel</a>
+          <a href="../TelaSobre/index.html">Sobre</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/storage.js" defer></script>
+  <script src="../assets/js/rules.js" defer></script>
+  <script src="../assets/js/forms.js" defer></script>
+</body>
+</html>

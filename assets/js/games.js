@@ -19,6 +19,7 @@
   var App = (global.DiscalculandoApp = global.DiscalculandoApp || {});
 
   var SOUND_PREF_KEY = "discalculando_sound_enabled_v1";
+  var TTS_PREF_KEY = "discalculando_tts_enabled_v1";
 
   var SPRITES = {
     calculadora: "../assets/img/sprites/coruja-calculadora.png",
@@ -109,6 +110,7 @@
     streak: 0,
     bestStreak: 0,
     soundEnabled: true,
+    ttsEnabled: false,
     currentNumber: 1,
     dotPuzzleIndex: 0,
     dotNextStep: 0,
@@ -117,7 +119,12 @@
     seqPlaced: [],
     seqPool: [],
     currentOp: null,
-    mascotTimer: null
+    mascotTimer: null,
+    activeSessionId: null,
+    roundHits: 0,
+    roundMisses: 0,
+    roundXp: 0,
+    roundBestCombo: 0
   };
 
   var audioCtx = null;
@@ -218,6 +225,105 @@
   }
 
   // ========================================================================
+  // Apoio auditivo opcional via Web Speech API (speechSynthesis · pt-BR)
+  // Desligado por padrão e respeita o botão de mudo (soundEnabled)
+  // ========================================================================
+  function isSpeechSupported() {
+    return Boolean(global.speechSynthesis && typeof global.SpeechSynthesisUtterance === "function");
+  }
+
+  function loadTtsPref() {
+    try {
+      var saved = global.localStorage.getItem(TTS_PREF_KEY);
+      state.ttsEnabled = saved === "true";
+    } catch (_e) {
+      state.ttsEnabled = false;
+    }
+  }
+
+  function saveTtsPref() {
+    try {
+      global.localStorage.setItem(TTS_PREF_KEY, String(state.ttsEnabled));
+    } catch (_e) {
+      /* ignore */
+    }
+  }
+
+  function stopSpeech() {
+    if (!isSpeechSupported()) return;
+    try {
+      global.speechSynthesis.cancel();
+    } catch (_e) {
+      /* ignore */
+    }
+  }
+
+  function speakText(text, options) {
+    var opts = options || {};
+    if (!isSpeechSupported()) return;
+    if (!state.soundEnabled) return;
+    if (!opts.force && !state.ttsEnabled) return;
+
+    var clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+
+    try {
+      global.speechSynthesis.cancel();
+      var utter = new global.SpeechSynthesisUtterance(clean);
+      utter.lang = "pt-BR";
+      utter.rate = 0.96;
+      utter.pitch = 1.02;
+      if (opts.delayMs) {
+        setTimeout(function () {
+          if (!state.soundEnabled || (!opts.force && !state.ttsEnabled)) return;
+          global.speechSynthesis.speak(utter);
+        }, opts.delayMs);
+      } else {
+        global.speechSynthesis.speak(utter);
+      }
+    } catch (_e) {
+      /* ignore speechSynthesis runtime errors */
+    }
+  }
+
+  function updateTtsButton() {
+    var btn = document.getElementById("btn-toggle-tts");
+    var readBtn = document.getElementById("btn-read-owl");
+    if (!isSpeechSupported()) {
+      if (btn) {
+        btn.disabled = true;
+        btn.setAttribute("aria-pressed", "false");
+        btn.title = "Seu navegador não suporta leitura de voz (speechSynthesis).";
+        btn.innerHTML = '<span aria-hidden="true">🗣️</span> Voz indisponível';
+      }
+      if (readBtn) readBtn.classList.add("d-none");
+      return;
+    }
+
+    if (btn) {
+      var effectivelyOn = state.ttsEnabled && state.soundEnabled;
+      btn.setAttribute("aria-pressed", effectivelyOn ? "true" : "false");
+      if (!state.soundEnabled && state.ttsEnabled) {
+        btn.innerHTML = '<span aria-hidden="true">🔇</span> Leitura pausada';
+        btn.title = "Ative o som para ouvir a leitura de voz.";
+      } else if (state.ttsEnabled) {
+        btn.innerHTML = '<span aria-hidden="true">🗣️</span> Leitura: ligada';
+        btn.title = "Clique para desativar a leitura automática de enunciados e feedback.";
+      } else {
+        btn.innerHTML = '<span aria-hidden="true">🗣️</span> Leitura: desligada';
+        btn.title = "Ativar leitura em voz alta do enunciado e feedback (speechSynthesis).";
+      }
+    }
+
+    if (readBtn) {
+      readBtn.disabled = !state.soundEnabled;
+      readBtn.title = state.soundEnabled
+        ? "Ouvir a mensagem atual em voz alta"
+        : "Ative o som para ouvir a leitura";
+    }
+  }
+
+  // ========================================================================
   // Mascote contextual e Recompensas visuais
   // ========================================================================
   function getContextMascot() {
@@ -267,9 +373,11 @@
     }, durationMs || 2400);
   }
 
-  function setOwlMessage(text) {
+  function setOwlMessage(text, speechOpts) {
     var bubble = document.getElementById("owl-speech-text");
     if (bubble) bubble.textContent = text;
+    if (speechOpts && speechOpts.silent) return;
+    speakText(text, speechOpts);
   }
 
   function updateScoreboard(toastText) {
@@ -322,6 +430,124 @@
     }
   }
 
+  // ========================================================================
+  // Persistência de Sessões de Jogo (gameSessions) e Mini-Resumo do Aluno
+  // ========================================================================
+  var ACTIVITY_LABELS = {
+    numeros: "Conhecendo os Números",
+    "ligar-pontos": "Ligar os Pontos",
+    sequencia: "Números em Sequência",
+    adicao: "Adição (+)",
+    subtracao: "Subtração (−)",
+    multiplicacao: "Multiplicação (×)",
+    divisao: "Divisão (÷)"
+  };
+
+  function resetRoundTracking() {
+    state.activeSessionId = null;
+    state.roundHits = 0;
+    state.roundMisses = 0;
+    state.roundXp = 0;
+    state.roundBestCombo = 0;
+  }
+
+  function persistCurrentRoundSession(finalize) {
+    if (!App.storage) return;
+    if (state.roundHits === 0 && state.roundMisses === 0) return;
+
+    var session = App.storage.getSession();
+    var payload = {
+      alunoId: session && session.perfil === "aluno" ? session.id : null,
+      usuarioLogin: session ? session.login : "visitante",
+      usuarioNome: session ? session.nome : "Visitante (prática livre)",
+      perfil: session ? session.perfil : "visitante",
+      atividade: state.activity,
+      nivel: state.level,
+      acertos: state.roundHits,
+      erros: state.roundMisses,
+      xp: state.roundXp,
+      comboMax: state.roundBestCombo,
+      timestamp: new Date().toISOString()
+    };
+
+    if (state.activeSessionId) {
+      App.storage.update("gameSessions", state.activeSessionId, payload);
+    } else {
+      var created = App.storage.create("gameSessions", payload);
+      state.activeSessionId = created.id;
+    }
+
+    if (finalize) {
+      resetRoundTracking();
+    }
+    renderStudentEvolutionSummary();
+  }
+
+  function renderStudentEvolutionSummary() {
+    var box = document.getElementById("game-progress-summary");
+    if (!box || !App.storage) return;
+
+    var session = App.storage.getSession();
+    var all = App.storage.list("gameSessions", { includeInactive: true });
+    var mine = all.filter(function (gs) {
+      if (!session) return gs.usuarioLogin === "visitante";
+      if (session.perfil === "aluno") {
+        return gs.alunoId === session.id || String(gs.usuarioLogin || "").toLowerCase() === String(session.login || "").toLowerCase();
+      }
+      return String(gs.usuarioLogin || "").toLowerCase() === String(session.login || "").toLowerCase();
+    });
+
+    var totalPartidas = mine.length;
+    var totalAcertos = 0;
+    var totalErros = 0;
+    var totalXp = 0;
+    var maxCombo = 0;
+    var lastAct = "Nenhuma ainda";
+
+    mine.sort(function (a, b) {
+      return String(b.timestamp || "").localeCompare(String(a.timestamp || ""));
+    });
+    if (mine[0]) {
+      lastAct = ACTIVITY_LABELS[mine[0].atividade] || mine[0].atividade;
+    }
+    mine.forEach(function (g) {
+      totalAcertos += Number(g.acertos) || 0;
+      totalErros += Number(g.erros) || 0;
+      totalXp += Number(g.xp) || 0;
+      if ((Number(g.comboMax) || 0) > maxCombo) maxCombo = Number(g.comboMax) || 0;
+    });
+
+    var totalTentativas = totalAcertos + totalErros;
+    var taxa = totalTentativas > 0 ? Math.round((totalAcertos / totalTentativas) * 100) : 0;
+    var who = session ? session.nome + " (" + session.perfil + ")" : "Modo Visitante (faça login para vincular ao seu perfil)";
+
+    var alunoExtraHtml = "";
+    if (session && session.perfil === "aluno") {
+      var alunoRec = App.storage.getById("alunos", session.id);
+      var qtdDif = alunoRec && Array.isArray(alunoRec.dificuldades) ? alunoRec.dificuldades.length : 0;
+      alunoExtraHtml =
+        '<a href="../TelaPerfil/index.html#perfil-aluno-panel" class="btn btn-sm btn-outline-brand text-nowrap">' +
+        "Meus Pontos e Dificuldades" +
+        (qtdDif > 0 ? " (" + qtdDif + ")" : "") +
+        "</a>";
+    }
+
+    box.innerHTML =
+      '<div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-2">' +
+      '  <div>' +
+      '    <div class="small fw-bold" style="color: var(--board-bg-deep);">Sua Evolução — ' + who + "</div>" +
+      '    <div class="small text-muted">Última atividade registrada: <strong>' + lastAct + "</strong></div>" +
+      "  </div>" +
+      '  <div class="d-flex flex-wrap align-items-center gap-2 small">' +
+      '    <span class="badge text-bg-light border text-dark py-2 px-2">Partidas: <strong>' + totalPartidas + "</strong></span>" +
+      '    <span class="badge text-bg-light border text-dark py-2 px-2">Acerto: <strong>' + taxa + "%</strong></span>" +
+      '    <span class="badge text-bg-light border text-dark py-2 px-2">XP acumulado: <strong>' + totalXp + "</strong></span>" +
+      '    <span class="badge text-bg-light border text-dark py-2 px-2">Melhor combo: <strong>×' + maxCombo + "</strong></span>" +
+      alunoExtraHtml +
+      "  </div>" +
+      "</div>";
+  }
+
   function registerHit(msg, options) {
     var opts = options || {};
     var gained = opts.xpGain || 10;
@@ -329,21 +555,29 @@
     state.streak += 1;
     if (state.streak > state.bestStreak) state.bestStreak = state.streak;
 
+    state.roundHits += 1;
+    state.roundXp += gained;
+    if (state.streak > state.roundBestCombo) state.roundBestCombo = state.streak;
+
     var isTrophy = Boolean(opts.isRoundComplete) || (state.streak > 0 && state.streak % 3 === 0);
     var toast = "+" + gained + " XP" + (state.streak >= 2 ? " · Combo ×" + state.streak + "!" : "");
 
     updateScoreboard(toast);
-    setOwlMessage(msg || "Muito bem! Você acertou!");
+    setOwlMessage(msg || "Muito bem! Você acertou!", { delayMs: 260 });
     showTemporaryMascot(isTrophy ? "trofeu" : "aprovado", isTrophy ? 3200 : 2200);
     spawnCelebration(isTrophy);
     playSound(isTrophy ? "fanfare" : "hit");
+
+    persistCurrentRoundSession(Boolean(opts.isRoundComplete));
   }
 
   function registerMiss(msg) {
     state.streak = 0;
+    state.roundMisses += 1;
     updateScoreboard("");
     setOwlMessage(msg || "Quase lá! Tente mais uma vez com calma.");
     playSound("miss");
+    persistCurrentRoundSession(false);
   }
 
   function renderVisualDots(count, crossed) {
@@ -784,7 +1018,9 @@
     if (!document.getElementById("game-board-stage")) return;
 
     loadSoundPref();
+    loadTtsPref();
     updateSoundButton();
+    updateTtsButton();
 
     var soundBtn = document.getElementById("btn-toggle-sound");
     if (soundBtn) {
@@ -792,7 +1028,38 @@
         state.soundEnabled = !state.soundEnabled;
         saveSoundPref();
         updateSoundButton();
-        if (state.soundEnabled) playSound("hit");
+        if (!state.soundEnabled) {
+          stopSpeech();
+        } else {
+          playSound("hit");
+        }
+        updateTtsButton();
+      });
+    }
+
+    var ttsBtn = document.getElementById("btn-toggle-tts");
+    if (ttsBtn) {
+      ttsBtn.addEventListener("click", function () {
+        if (!isSpeechSupported()) return;
+        state.ttsEnabled = !state.ttsEnabled;
+        saveTtsPref();
+        updateTtsButton();
+        if (state.ttsEnabled && state.soundEnabled) {
+          var bubble = document.getElementById("owl-speech-text");
+          speakText(bubble ? bubble.textContent : "Leitura de voz ativada.", { force: true });
+        } else {
+          stopSpeech();
+        }
+      });
+    }
+
+    var readOwlBtn = document.getElementById("btn-read-owl");
+    if (readOwlBtn) {
+      readOwlBtn.addEventListener("click", function () {
+        var bubble = document.getElementById("owl-speech-text");
+        if (bubble && state.soundEnabled) {
+          speakText(bubble.textContent, { force: true });
+        }
       });
     }
 
@@ -805,6 +1072,7 @@
 
     document.querySelectorAll("[data-activity]").forEach(function (btn) {
       btn.addEventListener("click", function () {
+        persistCurrentRoundSession(true);
         state.activity = btn.getAttribute("data-activity");
         state.currentOp = null;
         if (state.activity === "sequencia") setupSequenceRound();
@@ -849,6 +1117,7 @@
 
     updateScoreboard("");
     restoreContextMascot();
+    renderStudentEvolutionSummary();
     renderCurrentActivity();
   }
 

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel de Acompanhamento — Discalculando</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../assets/css/theme.css">
+</head>
+<body data-page="dashboard">
+  <a class="skip-link" href="#conteudo-principal">Pular para o painel de acompanhamento</a>
+
+  <header class="no-print">
+    <nav class="navbar navbar-expand-lg site-navbar sticky-top" aria-label="Navegação principal">
+      <div class="container">
+        <a class="navbar-brand" href="../TelaHome/index.html">
+          <img src="../assets/img/brand/coruja-cabecalho.png" alt="Logo Coruja Discalculando" class="brand-badge-sprite pixel-art">
+          <span>Discalculando</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarPrincipal" aria-controls="navbarPrincipal" aria-expanded="false" aria-label="Alternar menu de navegação">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarPrincipal">
+          <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-1">
+            <li class="nav-item">
+              <a class="nav-link" href="../TelaHome/index.html">Início</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../TelaJogos/index.html">Jogos</a>
+            </li>
+            <li class="nav-item d-none" data-nav-dashboard>
+              <a class="nav-link active" aria-current="page" href="./index.html">Painel</a>
+            </li>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="../TelaRegisterGeral/index.html" id="menuCadastros" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                Cadastros
+              </a>
+              <ul class="dropdown-menu" aria-labelledby="menuCadastros">
+                <li><a class="dropdown-item" href="../TelaRegisterGeral/index.html">Central de Cadastros</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
+                <li><a class="dropdown-item" href="../TelaRegisterEscola/main.html">Escola</a></li>
+                <li><a class="dropdown-item" href="../TelaRegisterProfessor/index.html">Professor</a></li>
+                <li><a class="dropdown-item" href="../TelaRegisterAluno/main.html">Aluno</a></li>
+              </ul>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../TelaSobre/index.html">Sobre</a>
+            </li>
+          </ul>
+
+          <div class="d-flex flex-column flex-lg-row gap-2 nav-actions">
+            <a href="../TelaLogin/main.html" class="btn btn-outline-brand">Entrar</a>
+            <a href="../TelaRegisterGeral/index.html" class="btn btn-brand">Cadastrar</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="conteudo-principal" class="container py-4">
+    <!-- Cabeçalho exclusivo de impressão -->
+    <div class="print-only mb-3 pb-2 border-bottom">
+      <h1 class="h4 fw-bold mb-1">Relatório Pedagógico de Acompanhamento — Discalculando</h1>
+      <div class="small" id="dash-print-meta"></div>
+    </div>
+
+    <!-- Alerta de RBAC quando visitante ou aluno -->
+    <div id="dashboard-guard" class="d-none" role="status" aria-live="polite"></div>
+
+    <!-- Conteúdo principal do painel -->
+    <div id="dashboard-content">
+      <section class="section-surface mb-4">
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+          <div class="d-flex align-items-center gap-3">
+            <img src="../assets/img/sprites/coruja-anotando.png" alt="Coruja mascote acompanhando relatório" class="scene-sprite scene-sprite--header pixel-art d-none d-sm-block no-print" style="max-height: 76px;">
+            <div>
+              <h1 class="section-title mb-1">Painel de Acompanhamento</h1>
+              <p class="small text-muted mb-0" id="dash-scope-label">Carregando escopo do perfil...</p>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-2 no-print">
+            <a href="../TelaRegisterAluno/main.html" class="btn btn-outline-brand btn-sm"><i class="bi bi-people me-1" aria-hidden="true"></i>Gerenciar Alunos</a>
+            <button type="button" class="btn btn-brand btn-sm" id="btn-print-report"><i class="bi bi-printer me-1" aria-hidden="true"></i>Imprimir Relatório</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- (a) Cards KPI -->
+      <section class="row g-3 mb-4" aria-label="Indicadores principais">
+        <div class="col-6 col-lg-3">
+          <div class="kpi-card">
+            <div class="kpi-label"><i class="bi bi-building me-1" aria-hidden="true"></i>Escolas</div>
+            <div class="kpi-value" id="kpi-escolas">0</div>
+            <div class="kpi-sub">Unidades no escopo</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="kpi-card">
+            <div class="kpi-label"><i class="bi bi-person-workspace me-1" aria-hidden="true"></i>Professores</div>
+            <div class="kpi-value" id="kpi-professores">0</div>
+            <div class="kpi-sub">Docentes ativos</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="kpi-card">
+            <div class="kpi-label"><i class="bi bi-mortarboard me-1" aria-hidden="true"></i>Alunos</div>
+            <div class="kpi-value" id="kpi-alunos">0</div>
+            <div class="kpi-sub">Acompanhados no projeto</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="kpi-card kpi-card--highlight">
+            <div class="kpi-label"><i class="bi bi-controller me-1" aria-hidden="true"></i>Partidas Jogadas</div>
+            <div class="kpi-value" id="kpi-partidas">0</div>
+            <div class="kpi-sub" id="kpi-taxa-media">Taxa média: —</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- (b) Gráficos: Quadro 1 (Vieira, 2004) e Taxa de Acerto por Turma (Chart.js com fallback SVG/HTML) -->
+      <section class="row g-4 mb-4" aria-label="Gráficos pedagógicos">
+        <div class="col-lg-7">
+          <div class="section-surface h-100" aria-labelledby="titulo-grafico-q1">
+            <div class="mb-3">
+              <h2 id="titulo-grafico-q1" class="h5 fw-bold mb-1" style="color: var(--board-bg-deep);"><i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>Dificuldades Mais Recorrentes (Quadro 1 — Vieira, 2004)</h2>
+              <p class="small text-muted mb-0">Distribuição das dificuldades de aprendizagem registradas nos alunos do seu escopo.</p>
+            </div>
+            <div id="dash-quadro1-canvas-wrap" class="chart-canvas-wrap d-none">
+              <canvas id="dash-quadro1-canvas" role="img" aria-label="Gráfico das dificuldades mais recorrentes do Quadro 1"></canvas>
+            </div>
+            <div id="dash-quadro1-chart"></div>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="section-surface h-100" aria-labelledby="titulo-grafico-turma">
+            <div class="mb-3">
+              <h2 id="titulo-grafico-turma" class="h5 fw-bold mb-1" style="color: var(--board-bg-deep);"><i class="bi bi-graph-up-arrow me-1" aria-hidden="true"></i>Taxa de Acerto por Turma</h2>
+              <p class="small text-muted mb-0">Média percentual de acertos nas partidas agrupada por ano/série.</p>
+            </div>
+            <div id="dash-turma-canvas-wrap" class="chart-canvas-wrap d-none">
+              <canvas id="dash-turma-canvas" role="img" aria-label="Gráfico de taxa de acerto por turma"></canvas>
+            </div>
+            <div id="dash-turma-chart"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- (c) Tabela filtrável e ordenável de alunos -->
+      <section class="section-surface" aria-labelledby="titulo-tabela-alunos">
+        <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 mb-3">
+          <h2 id="titulo-tabela-alunos" class="h5 fw-bold mb-0" style="color: var(--board-bg-deep);"><i class="bi bi-table me-1" aria-hidden="true"></i>Evolução dos Alunos nas Atividades</h2>
+          <div class="row g-2 flex-grow-1 flex-lg-grow-0 no-print" style="max-width: 680px;">
+            <div class="col-sm-4">
+              <label for="dash-filter-search" class="visually-hidden">Buscar aluno ou matrícula</label>
+              <input type="search" id="dash-filter-search" class="form-control form-control-sm" placeholder="Buscar aluno ou RA...">
+            </div>
+            <div class="col-sm-4">
+              <label for="dash-filter-escola" class="visually-hidden">Filtrar por escola</label>
+              <select id="dash-filter-escola" class="form-select form-select-sm"></select>
+            </div>
+            <div class="col-sm-4">
+              <label for="dash-sort-by" class="visually-hidden">Ordenar alunos</label>
+              <select id="dash-sort-by" class="form-select form-select-sm">
+                <option value="nome-asc">Nome (A–Z · RN07)</option>
+                <option value="taxa-desc">Maior taxa de acerto</option>
+                <option value="taxa-asc">Menor taxa de acerto</option>
+                <option value="recente">Última atividade (recente)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle crud-table mb-0">
+            <thead>
+              <tr>
+                <th>Aluno / RA</th>
+                <th>Escola / Professor</th>
+                <th>Dificuldades (Quadro 1)</th>
+                <th>Última Atividade</th>
+                <th>Partidas / XP</th>
+                <th>Acerto</th>
+                <th class="text-end no-print">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="dash-tbody-alunos"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal de Detalhes Pedagógicos do Aluno (Professor / Escola / Prefeitura / Admin) -->
+  <div class="modal fade" id="modal-student-detail" tabindex="-1" aria-labelledby="modal-student-detail-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title h5 fw-bold mb-0" id="modal-student-detail-title">Detalhes do Aluno</h2>
+            <div class="small text-muted" id="modal-student-detail-subtitle">—</div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body" id="modal-student-detail-body"></div>
+        <div class="modal-footer">
+          <a href="../TelaRegisterAluno/main.html" class="btn btn-outline-brand btn-sm d-none" id="modal-student-edit-link"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Abrir Cadastro de Alunos</a>
+          <button type="button" class="btn btn-brand btn-sm" data-bs-dismiss="modal">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer py-4 mt-4 no-print">
+    <div class="container">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-6 small">
+          <strong>Discalculando</strong> — FATEC Ourinhos-SP · PPGMiT UNESP Bauru · SME Ourinhos-SP
+        </div>
+        <div class="col-md-6 text-md-end small">
+          <a href="../TelaHome/index.html" class="me-3">Início</a>
+          <a href="../TelaJogos/index.html" class="me-3">Jogos</a>
+          <a href="../TelaRegisterGeral/index.html" class="me-3">Cadastros</a>
+          <a href="../TelaSobre/index.html">Sobre</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="../assets/js/storage.js" defer></script>
+  <script src="../assets/js/rules.js" defer></script>
+  <script src="../assets/js/forms.js" defer></script>
+  <script src="../assets/js/dashboard.js" defer></script>
+</body>
+</html>
