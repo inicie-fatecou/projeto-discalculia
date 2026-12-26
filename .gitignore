@@ -1,0 +1,30 @@
+# Sistema Operacional
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Temporários e backups
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+
+# Ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# Dependências e builds (preparação para etapas futuras)
+node_modules/
+dist/
+build/
+.cache/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*

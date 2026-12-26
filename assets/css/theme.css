@@ -1,0 +1,665 @@
+/* ==========================================================================
+   Discalculando — Tema Visual Compartilhado (Etapa 1)
+   Referência: Protótipos Figma (Readme.pdf Figs. 40-42) + Pixel Art GDD
+   Compatível com Bootstrap 5.3.x
+   ========================================================================== */
+
+:root {
+  --bg-page: #d9d9d9;
+  --bg-navbar: #f4f4f4;
+  --board-bg: #165131;
+  --board-bg-deep: #0e3821;
+  --board-frame: #8f5c2c;
+  --board-frame-inner: #5c3918;
+  --board-tray: #a9713b;
+  --surface: #ffffff;
+  --surface-soft: #f5f7f5;
+  --ink: #1d2420;
+  --ink-muted: #4b5750;
+  --brand-green: #175935;
+  --brand-green-hover: #104026;
+  --brand-green-soft: #e4f1e9;
+  --border-subtle: #cfd8d3;
+  --chalk-white: #f8faf8;
+  --chalk-accent: #f3df7c;
+  --danger-text: #b42318;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --shadow-card: 0 12px 28px rgba(10, 32, 20, 0.24);
+  --shadow-soft: 0 4px 14px rgba(10, 32, 20, 0.1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  overflow-x: hidden;
+  background-color: var(--bg-page);
+  color: var(--ink);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  line-height: 1.55;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+/* Imagens e Sprites Pixel Art */
+.pixel-art,
+.brand-badge-sprite,
+.sprite-tile img,
+.hero-mascot,
+.login-mascot,
+.op-icon-img,
+.student-sprite,
+.book-icon,
+.school-scene-img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Skip link de acessibilidade */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 1100;
+  padding: 0.75rem 1rem;
+  background: var(--brand-green);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 0.75rem;
+  top: 0.75rem;
+  border-radius: var(--radius-control);
+}
+
+/* ==========================================================================
+   Navegação Principal (Estilo Figma com alto contraste)
+   ========================================================================== */
+.site-navbar {
+  background-color: var(--bg-navbar);
+  border-bottom: 2px solid #c6cbc8;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.site-navbar .navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--board-bg-deep);
+  text-transform: uppercase;
+}
+
+.site-navbar .navbar-brand:hover,
+.site-navbar .navbar-brand:focus-visible {
+  color: var(--brand-green);
+}
+
+.brand-badge-sprite {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.site-navbar .nav-link {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius-control);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.site-navbar .nav-link:hover,
+.site-navbar .nav-link:focus-visible {
+  background-color: var(--brand-green-soft);
+  color: var(--brand-green);
+}
+
+.site-navbar .nav-link.active {
+  background-color: var(--brand-green);
+  color: #ffffff;
+}
+
+.site-navbar .dropdown-menu {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-soft);
+}
+
+.site-navbar .dropdown-item:active,
+.site-navbar .dropdown-item.active {
+  background-color: var(--brand-green);
+  color: #ffffff;
+}
+
+.user-icon {
+  width: 38px;
+  height: 38px;
+  padding: 4px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  border: 1.5px solid var(--border-subtle);
+  object-fit: contain;
+}
+
+/* ==========================================================================
+   Botões institucionais (Verde escuro com contraste WCAG AAA)
+   ========================================================================== */
+.btn-brand {
+  background-color: var(--brand-green);
+  border: 1.5px solid var(--brand-green);
+  color: #ffffff;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0.55rem 1.25rem;
+  border-radius: var(--radius-control);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.btn-brand:hover,
+.btn-brand:focus-visible {
+  background-color: var(--brand-green-hover);
+  border-color: var(--brand-green-hover);
+  color: #ffffff;
+}
+
+.btn-brand:focus-visible,
+.btn-outline-brand:focus-visible,
+.form-control:focus,
+.form-select:focus {
+  box-shadow: 0 0 0 0.25rem rgba(23, 89, 53, 0.28);
+  border-color: var(--brand-green);
+}
+
+.btn-outline-brand {
+  background-color: transparent;
+  border: 1.5px solid var(--brand-green);
+  color: var(--brand-green);
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0.55rem 1.25rem;
+  border-radius: var(--radius-control);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-outline-brand:hover,
+.btn-outline-brand:focus-visible {
+  background-color: var(--brand-green);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Palco Lousa Escolar (Hero e Fundo de Telas de Sistema)
+   ========================================================================== */
+.board-wrapper {
+  padding: clamp(1rem, 2.5vw, 2rem) clamp(0.75rem, 2.5vw, 2rem);
+}
+
+.board-stage {
+  position: relative;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 3.5vw, 3rem) clamp(1rem, 3vw, 2.5rem);
+  background: radial-gradient(circle at 50% 35%, #1d643d 0%, var(--board-bg) 55%, var(--board-bg-deep) 100%);
+  border: 10px solid var(--board-frame);
+  border-bottom-width: 16px;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 3px var(--board-frame-inner),
+    inset 0 0 42px rgba(0, 0, 0, 0.25),
+    0 12px 28px rgba(0, 0, 0, 0.18);
+  color: var(--chalk-white);
+  overflow: hidden;
+}
+
+.board-stage--centered {
+  min-height: calc(100vh - 210px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Detalhes discretos em giz nas laterais da lousa (desktop) */
+.board-chalk-deco {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.16;
+  font-weight: 800;
+  color: #ffffff;
+  font-family: "Comic Sans MS", "Segoe Print", cursive, sans-serif;
+  line-height: 1.1;
+}
+
+.board-chalk-deco--tl {
+  top: 1.25rem;
+  left: 1.5rem;
+  font-size: 2.25rem;
+}
+
+.board-chalk-deco--tr {
+  top: 1.25rem;
+  right: 1.5rem;
+  font-size: 1.75rem;
+  text-align: right;
+}
+
+.board-chalk-deco--bl {
+  bottom: 1.25rem;
+  left: 1.5rem;
+  font-size: 1.85rem;
+}
+
+.board-chalk-deco--br {
+  bottom: 1.25rem;
+  right: 1.5rem;
+  font-size: 2.25rem;
+}
+
+/* ==========================================================================
+   Cartões e Formulários sobre a Lousa
+   ========================================================================== */
+.board-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  background-color: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-card);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  box-shadow: var(--shadow-card);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.board-card--sm {
+  max-width: 460px;
+}
+
+.board-card--md {
+  max-width: 760px;
+}
+
+.board-card--lg {
+  max-width: 960px;
+}
+
+.board-card-title {
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-weight: 800;
+  color: var(--board-bg-deep);
+  margin-bottom: 0.35rem;
+}
+
+.board-card-subtitle {
+  font-size: 0.95rem;
+  color: var(--ink-muted);
+  margin-bottom: 1.5rem;
+}
+
+.form-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--ink);
+  margin-bottom: 0.35rem;
+}
+
+.required-mark {
+  color: var(--danger-text);
+  font-weight: 700;
+}
+
+.form-control,
+.form-select {
+  min-height: 44px;
+  border-radius: var(--radius-control);
+  border: 1.5px solid var(--border-subtle);
+  background-color: #fbfcfb;
+  color: var(--ink);
+}
+
+.form-control::placeholder {
+  color: #6c7872;
+}
+
+.form-hint {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+/* ==========================================================================
+   Home — Hero, Vitrine de Sprites e Cartões Informativos
+   ========================================================================== */
+.hero-board-title {
+  max-width: 480px;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+}
+
+.hero-lead {
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  color: rgba(248, 250, 248, 0.94);
+  max-width: 640px;
+}
+
+.hero-mascot {
+  width: clamp(140px, 18vw, 204px);
+  height: clamp(140px, 18vw, 204px);
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.34));
+}
+
+.login-mascot {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+}
+
+.school-scene-img {
+  width: 100%;
+  max-width: 460px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  border: 4px solid var(--board-frame);
+  box-shadow: var(--shadow-soft);
+}
+
+.op-icon-img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  margin-bottom: 0.75rem;
+}
+
+.student-pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.student-sprite {
+  width: 116px;
+  height: 116px;
+  object-fit: contain;
+}
+
+.book-icon {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.book-icon--sm {
+  width: 48px;
+  height: 48px;
+}
+
+.book-icon--lg {
+  width: 72px;
+  height: 72px;
+}
+
+.section-surface {
+  background-color: var(--surface);
+  border-radius: var(--radius-card);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  box-shadow: var(--shadow-soft);
+  border: 1px solid var(--border-subtle);
+}
+
+.section-title {
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+  font-weight: 800;
+  color: var(--board-bg-deep);
+}
+
+.feature-list {
+  list-style: none;
+  padding-left: 0;
+  margin-bottom: 0;
+}
+
+.feature-list li {
+  position: relative;
+  padding-left: 1.65rem;
+  margin-bottom: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.feature-list li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--brand-green);
+  font-weight: 800;
+}
+
+.sprite-tile {
+  background-color: var(--surface-soft);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: 1rem;
+  text-align: center;
+  height: 100%;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.sprite-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-soft);
+}
+
+.sprite-tile img {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  margin-bottom: 0.65rem;
+}
+
+.sprite-tile img.op-icon-img {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 0.75rem;
+}
+
+.sprite-tile img.book-icon {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 0.65rem;
+}
+
+.number-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  background-color: var(--board-bg-deep);
+  border-radius: var(--radius-card);
+  border: 4px solid var(--board-frame);
+}
+
+.number-strip img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+/* ==========================================================================
+   Central de Cadastros (Cartões de Hierarquia)
+   ========================================================================== */
+.role-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 1.25rem;
+  border-radius: var(--radius-card);
+  border: 1.5px solid var(--border-subtle);
+  background-color: var(--surface-soft);
+  transition: border-color 0.2s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.role-card:hover {
+  border-color: var(--brand-green);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-soft);
+}
+
+.role-step-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background-color: var(--brand-green-soft);
+  color: var(--brand-green);
+  margin-bottom: 0.5rem;
+}
+
+/* ==========================================================================
+   Logo institucional e Rodapé
+   ========================================================================== */
+.fatec-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--border-subtle);
+  background-color: #ffffff;
+}
+
+.fatec-logo--sm {
+  width: 48px;
+  height: 48px;
+}
+
+.site-footer {
+  background-color: #1c2420;
+  color: #e4eae6;
+  border-top: 4px solid var(--board-frame);
+  margin-top: auto;
+}
+
+.site-footer h2,
+.site-footer h5 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.site-footer a {
+  color: #cfe4d7;
+  text-decoration: none;
+}
+
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.footer-meta {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.85rem;
+  color: #b7c5bd;
+}
+
+/* ==========================================================================
+   Responsividade (Tablet e Mobile — RNF02)
+   ========================================================================== */
+@media (max-width: 991.98px) {
+  .board-stage {
+    border-width: 8px;
+    border-bottom-width: 12px;
+  }
+
+  .board-chalk-deco {
+    opacity: 0.1;
+    font-size: 1.5rem;
+  }
+
+  .site-navbar .navbar-collapse {
+    padding-top: 0.75rem;
+  }
+
+  .site-navbar .nav-actions {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .board-wrapper {
+    padding: 0.65rem;
+  }
+
+  .board-stage {
+    border-width: 6px;
+    border-bottom-width: 10px;
+    padding: 1.25rem 0.9rem;
+    border-radius: 8px;
+  }
+
+  .board-stage--centered {
+    min-height: auto;
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .board-chalk-deco {
+    display: none;
+  }
+
+  .board-card {
+    padding: 1.15rem;
+  }
+
+  .number-strip img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .sprite-tile img.op-icon-img {
+    width: 80px;
+    height: 80px;
+  }
+
+  .student-sprite {
+    width: 96px;
+    height: 96px;
+  }
+
+  .book-icon--lg {
+    width: 60px;
+    height: 60px;
+  }
+}

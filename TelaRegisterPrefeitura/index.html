@@ -1,89 +1,170 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/TelaRegisterPrefeitura/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cadastrar Prefeitura — Discalculando</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../assets/css/theme.css">
 </head>
 <body>
+  <a class="skip-link" href="#conteudo-principal">Pular para o formulário de cadastro</a>
 
-    <header class="container-fluid">
-        <nav class="navbar navbar-expand-lg navbar-dark bg-dark ">
-            <a class="navbar-brand" href="#">DISCALCULANDO</a>
-            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse justify-content-end m-1" id="navbarNav">
-                <ul class="navbar-nav">
-                    <li class="nav-item active ">
-                        <a class="nav-link" href="/TelaHome/index.html">Home</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#">Jogos</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#">Sobre</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/TelaRegisterGeral/index.html">Cadastro</a>
-                    </li>
-                </ul>
+  <header>
+    <nav class="navbar navbar-expand-lg site-navbar sticky-top" aria-label="Navegação principal">
+      <div class="container">
+        <a class="navbar-brand" href="../TelaHome/index.html">
+          <img src="../assets/img/sprites/livro-verde.png" alt="" class="brand-badge-sprite pixel-art" aria-hidden="true">
+          <span>Discalculando</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarPrincipal" aria-controls="navbarPrincipal" aria-expanded="false" aria-label="Alternar menu de navegação">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarPrincipal">
+          <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-1">
+            <li class="nav-item">
+              <a class="nav-link" href="../TelaHome/index.html">Início</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../TelaHome/index.html#secao-jogo">O Jogo</a>
+            </li>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle active" aria-current="page" href="../TelaRegisterGeral/index.html" id="menuCadastros" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                Cadastros
+              </a>
+              <ul class="dropdown-menu" aria-labelledby="menuCadastros">
+                <li><a class="dropdown-item" href="../TelaRegisterGeral/index.html">Central de Cadastros</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item active" aria-current="page" href="./index.html">Prefeitura</a></li>
+                <li><a class="dropdown-item" href="../TelaRegisterEscola/main.html">Escola</a></li>
+                <li><a class="dropdown-item" href="../TelaRegisterProfessor/index.html">Professor</a></li>
+                <li><a class="dropdown-item" href="../TelaRegisterAluno/main.html">Aluno</a></li>
+              </ul>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../TelaSobre/index.html">Sobre</a>
+            </li>
+          </ul>
+
+          <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 nav-actions">
+            <a href="../TelaLogin/main.html" class="btn btn-outline-brand">Entrar</a>
+            <a href="../TelaLogin/main.html" class="d-none d-lg-inline-flex align-items-center" aria-label="Perfil do usuário">
+              <img src="../assets/img/ui/avatar-usuario.png" alt="Ícone de perfil do usuário" class="user-icon">
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="conteudo-principal" class="board-wrapper">
+    <section class="board-stage board-stage--centered" aria-labelledby="titulo-prefeitura">
+      <div class="board-card board-card--md">
+        <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+          <div>
+            <h1 id="titulo-prefeitura" class="board-card-title">Cadastrar Prefeitura</h1>
+            <p class="board-card-subtitle mb-0">Campos marcados com <span class="required-mark">*</span> são obrigatórios (RF02/RF03).</p>
+          </div>
+          <img src="../assets/img/sprites/livro-verde.png" alt="" class="book-icon pixel-art d-none d-sm-block" aria-hidden="true">
+        </div>
+
+        <form action="#" method="post">
+          <div class="row g-3">
+            <div class="col-md-7">
+              <label for="pref-nome" class="form-label">Nome da Prefeitura / Secretaria <span class="required-mark">*</span></label>
+              <input type="text" class="form-control" id="pref-nome" name="nome" placeholder="Ex.: Prefeitura Municipal de Ourinhos" required>
             </div>
-            <div>
-                <img src="/imagens/do-utilizador.png" class="rounded float-end user-icon">
-            </div>   
-        </nav>
-    </header>
-    <main>
-        <div class="container-fluid border-dark pt-5 hero-content">
-            <div class="registration-form bg-white p-4 rounded shadow">
-                <h2 class="text-center">Cadastrar Prefeitura</h2>
-                <form>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <input type="text" class="form-control" placeholder="Nome">
-                        </div>
-                        <div class="form-group">
-                            <input type="text" class="form-control" placeholder="CNPJ">
-                        </div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <input type="text" class="form-control" placeholder="Cidade">
-                        </div>
-                        <div class="form-group">
-                            <input type="text" class="form-control" placeholder="CEP">
-                        </div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <input type="text" class="form-control" placeholder="Endereço">
-                        </div>
-                        <div class="form-group">
-                            <select class="form-control">
-                                <option>Estado</option>
-                                <option>SP</option>
-                                <option>RJ</option>
-                                <option>PR</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <input type="text" class="form-control" placeholder="Telefone">
-                        </div>
-                        <div class="form-group">
-                            <input type="email" class="form-control" placeholder="Email">
-                        </div>
-                    </div>
-                    <div class="form-buttons">
-                        <button type="submit" class="btn">Cadastrar</button>
-                    </div>
-                </form>           
-            </div>
-        </div>  
-    </main>  
+            <div class="col-md-5">
+              <label for="pref-cnpj" class="form-label">CNPJ <span class="required-mark">*</span></label>
+              <input type="text" class="form-control" id="pref-cnpj" name="cnpj" placeholder="00.000.000/0001-00" inputmode="numeric" required>
+            </div>
+
+            <div class="col-md-6">
+              <label for="pref-responsavel" class="form-label">Funcionário Responsável <span class="required-mark">*</span></label>
+              <input type="text" class="form-control" id="pref-responsavel" name="funcionario_responsavel" placeholder="Nome completo do responsável" required>
+            </div>
+            <div class="col-md-6">
+              <label for="pref-email" class="form-label">E-mail Institucional <span class="required-mark">*</span></label>
+              <input type="email" class="form-control" id="pref-email" name="email" placeholder="educacao@prefeitura.sp.gov.br" required>
+            </div>
+
+            <div class="col-md-5">
+              <label for="pref-telefone" class="form-label">Telefone <span class="required-mark">*</span></label>
+              <input type="tel" class="form-control" id="pref-telefone" name="telefone" placeholder="(14) 3302-0000" required>
+            </div>
+            <div class="col-md-7">
+              <label for="pref-endereco" class="form-label">Endereço <span class="required-mark">*</span></label>
+              <input type="text" class="form-control" id="pref-endereco" name="endereco" placeholder="Rua, número e bairro" required>
+            </div>
+
+            <div class="col-md-5">
+              <label for="pref-cidade" class="form-label">Cidade <span class="required-mark">*</span></label>
+              <input type="text" class="form-control" id="pref-cidade" name="cidade" placeholder="Ex.: Ourinhos" required>
+            </div>
+            <div class="col-md-3">
+              <label for="pref-estado" class="form-label">Estado <span class="required-mark">*</span></label>
+              <select class="form-select" id="pref-estado" name="estado" required>
+                <option value="" selected disabled>UF</option>
+                <option value="AC">AC</option>
+                <option value="AL">AL</option>
+                <option value="AP">AP</option>
+                <option value="AM">AM</option>
+                <option value="BA">BA</option>
+                <option value="CE">CE</option>
+                <option value="DF">DF</option>
+                <option value="ES">ES</option>
+                <option value="GO">GO</option>
+                <option value="MA">MA</option>
+                <option value="MT">MT</option>
+                <option value="MS">MS</option>
+                <option value="MG">MG</option>
+                <option value="PA">PA</option>
+                <option value="PB">PB</option>
+                <option value="PR">PR</option>
+                <option value="PE">PE</option>
+                <option value="PI">PI</option>
+                <option value="RJ">RJ</option>
+                <option value="RN">RN</option>
+                <option value="RS">RS</option>
+                <option value="RO">RO</option>
+                <option value="RR">RR</option>
+                <option value="SC">SC</option>
+                <option value="SP">SP</option>
+                <option value="SE">SE</option>
+                <option value="TO">TO</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="pref-cep" class="form-label">CEP <span class="required-mark">*</span></label>
+              <input type="text" class="form-control" id="pref-cep" name="cep" placeholder="00000-000" inputmode="numeric" required>
+            </div>
+
+            <div class="col-12 d-flex flex-column flex-sm-row gap-2 pt-2">
+              <button type="submit" class="btn btn-brand flex-grow-1">Cadastrar Prefeitura</button>
+              <a href="../TelaRegisterGeral/index.html" class="btn btn-outline-brand">Voltar</a>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer py-4">
+    <div class="container">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-6 small">
+          <strong>Discalculando</strong> — FATEC Ourinhos-SP · PPGMiT UNESP Bauru · SME Ourinhos-SP
+        </div>
+        <div class="col-md-6 text-md-end small">
+          <a href="../TelaHome/index.html" class="me-3">Início</a>
+          <a href="../TelaRegisterGeral/index.html" class="me-3">Central de Cadastros</a>
+          <a href="../TelaSobre/index.html">Sobre</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
