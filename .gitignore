@@ -19,6 +19,9 @@ Desktop.ini
 .env.*
 !.env.example
 
+# Documentação binária original mantida localmente (ver README.md)
+Doc/
+
 # Dependências e builds (preparação para etapas futuras)
 node_modules/
 dist/

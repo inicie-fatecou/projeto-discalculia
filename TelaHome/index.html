@@ -27,7 +27,7 @@
               <a class="nav-link active" aria-current="page" href="./index.html">Início</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="#secao-jogo">O Jogo</a>
+              <a class="nav-link" href="../TelaJogos/index.html">Jogos</a>
             </li>
             <li class="nav-item dropdown">
               <a class="nav-link dropdown-toggle" href="../TelaRegisterGeral/index.html" id="menuCadastros" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -75,7 +75,7 @@
               O <strong>Discalculando</strong> une um jogo digital em <em>Pixel Art</em> a um portal de gestão educacional para apoiar prefeituras, escolas, professores e alunos do Ensino Fundamental.
             </p>
             <div class="d-flex flex-wrap gap-2 justify-content-center justify-content-lg-start">
-              <a href="#secao-jogo" class="btn btn-light fw-bold px-4 py-2 text-success">Conhecer o Jogo</a>
+              <a href="../TelaJogos/index.html" class="btn btn-light fw-bold px-4 py-2 text-success">Jogar Agora</a>
               <a href="../TelaRegisterGeral/index.html" class="btn btn-outline-light fw-semibold px-4 py-2">Acessar Cadastros</a>
             </div>
           </div>
@@ -138,32 +138,40 @@
 
         <div class="row g-3 mb-4">
           <div class="col-6 col-md-3">
-            <div class="sprite-tile">
-              <img src="../assets/img/sprites/operacao-adicao.png" alt="Ícone em pixel art da operação de adição" class="op-icon-img pixel-art">
-              <h3 class="h6 fw-bold mb-1">Adição</h3>
-              <p class="small text-muted mb-0">Associação de quantidades e somas iniciais.</p>
-            </div>
+            <a href="../TelaJogos/index.html?atividade=adicao" class="text-decoration-none text-reset d-block h-100">
+              <div class="sprite-tile">
+                <img src="../assets/img/sprites/operacao-adicao.png" alt="Ícone em pixel art da operação de adição" class="op-icon-img pixel-art">
+                <h3 class="h6 fw-bold mb-1">Adição</h3>
+                <p class="small text-muted mb-0">Associação de quantidades e somas iniciais.</p>
+              </div>
+            </a>
           </div>
           <div class="col-6 col-md-3">
-            <div class="sprite-tile">
-              <img src="../assets/img/sprites/operacao-subtracao.png" alt="Ícone em pixel art da operação de subtração" class="op-icon-img pixel-art">
-              <h3 class="h6 fw-bold mb-1">Subtração</h3>
-              <p class="small text-muted mb-0">Raciocínio de retirada e diferença visual.</p>
-            </div>
+            <a href="../TelaJogos/index.html?atividade=subtracao" class="text-decoration-none text-reset d-block h-100">
+              <div class="sprite-tile">
+                <img src="../assets/img/sprites/operacao-subtracao.png" alt="Ícone em pixel art da operação de subtração" class="op-icon-img pixel-art">
+                <h3 class="h6 fw-bold mb-1">Subtração</h3>
+                <p class="small text-muted mb-0">Raciocínio de retirada e diferença visual.</p>
+              </div>
+            </a>
           </div>
           <div class="col-6 col-md-3">
-            <div class="sprite-tile">
-              <img src="../assets/img/sprites/operacao-multiplicacao.png" alt="Ícone em pixel art da operação de multiplicação" class="op-icon-img pixel-art">
-              <h3 class="h6 fw-bold mb-1">Multiplicação</h3>
-              <p class="small text-muted mb-0">Agrupamentos e progressão para o Fundamental.</p>
-            </div>
+            <a href="../TelaJogos/index.html?atividade=multiplicacao" class="text-decoration-none text-reset d-block h-100">
+              <div class="sprite-tile">
+                <img src="../assets/img/sprites/operacao-multiplicacao.png" alt="Ícone em pixel art da operação de multiplicação" class="op-icon-img pixel-art">
+                <h3 class="h6 fw-bold mb-1">Multiplicação</h3>
+                <p class="small text-muted mb-0">Agrupamentos e progressão para o Fundamental.</p>
+              </div>
+            </a>
           </div>
           <div class="col-6 col-md-3">
-            <div class="sprite-tile">
-              <img src="../assets/img/sprites/operacao-divisao.png" alt="Ícone em pixel art da operação de divisão" class="op-icon-img pixel-art">
-              <h3 class="h6 fw-bold mb-1">Divisão</h3>
-              <p class="small text-muted mb-0">Partilha em partes iguais com apoio visual.</p>
-            </div>
+            <a href="../TelaJogos/index.html?atividade=divisao" class="text-decoration-none text-reset d-block h-100">
+              <div class="sprite-tile">
+                <img src="../assets/img/sprites/operacao-divisao.png" alt="Ícone em pixel art da operação de divisão" class="op-icon-img pixel-art">
+                <h3 class="h6 fw-bold mb-1">Divisão</h3>
+                <p class="small text-muted mb-0">Partilha em partes iguais com apoio visual.</p>
+              </div>
+            </a>
           </div>
         </div>
 
@@ -229,7 +237,7 @@
           <h5>Navegação</h5>
           <ul class="list-unstyled small mb-0 d-grid gap-1">
             <li><a href="./index.html">Início</a></li>
-            <li><a href="#secao-jogo">O Jogo</a></li>
+            <li><a href="../TelaJogos/index.html">Jogos</a></li>
             <li><a href="../TelaSobre/index.html">Sobre o Projeto</a></li>
             <li><a href="../TelaRegisterGeral/index.html">Central de Cadastros</a></li>
             <li><a href="../TelaLogin/main.html">Entrar</a></li>
@@ -248,5 +256,8 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/storage.js" defer></script>
+  <script src="../assets/js/rules.js" defer></script>
+  <script src="../assets/js/forms.js" defer></script>
 </body>
 </html>

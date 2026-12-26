@@ -663,3 +663,211 @@ main {
     height: 60px;
   }
 }
+
+/* ==========================================================================
+   Etapa 2 — Sessão, Tabelas CRUD, Checkboxes N:N e Palco Interativo de Jogos
+   ========================================================================== */
+.session-pill {
+  background-color: #ffffff;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 0.3rem 0.65rem;
+}
+
+.checkbox-panel {
+  background-color: var(--surface-soft);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  padding: 0.75rem 1rem;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.checkbox-panel.is-invalid {
+  border-color: var(--danger-text);
+}
+
+.crud-table-card {
+  margin-top: 1.5rem;
+}
+
+.crud-table th {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.crud-table td {
+  vertical-align: middle;
+  font-size: 0.92rem;
+}
+
+/* TelaJogos — Menu de Atividades e Lousa Jogável */
+.activity-tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-align: left;
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  background-color: var(--surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  font-weight: 600;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
+}
+
+.activity-tab-btn:hover,
+.activity-tab-btn:focus-visible {
+  border-color: var(--brand-green);
+  background-color: var(--brand-green-soft);
+}
+
+.activity-tab-btn.active {
+  background-color: var(--brand-green);
+  border-color: var(--brand-green);
+  color: #ffffff;
+}
+
+.activity-tab-btn img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.owl-coach-box {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  border-radius: var(--radius-card);
+  padding: 0.75rem 1rem;
+  margin-top: 1.5rem;
+}
+
+.owl-coach-box img {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.game-number-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 140px;
+  height: 140px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 3px dashed rgba(243, 223, 124, 0.55);
+  border-radius: 14px;
+}
+
+.game-nav-btn {
+  min-width: 52px;
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chalk-dots {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  max-width: 240px;
+}
+
+.chalk-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--chalk-accent);
+  border: 2px solid #17211b;
+  display: inline-block;
+}
+
+.chalk-dot--crossed {
+  background-color: rgba(255, 255, 255, 0.2);
+  position: relative;
+}
+
+.chalk-dot--crossed::after {
+  content: "×";
+  position: absolute;
+  inset: -4px 0 0 0;
+  color: #ffb4a2;
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.dot-board-svg {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  background-color: rgba(0, 0, 0, 0.18);
+  border: 2px dashed rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+}
+
+.seq-slot {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  border: 2px dashed rgba(243, 223, 124, 0.7);
+  background-color: rgba(0, 0, 0, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.seq-slot--filled {
+  border-style: solid;
+  border-color: #a7d7b8;
+  background-color: rgba(167, 215, 184, 0.2);
+}
+
+.seq-tile {
+  min-width: 58px;
+  min-height: 58px;
+  padding: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.game-equation {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.game-answer-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 66px;
+  padding: 0.1rem 0.65rem;
+  border-radius: 10px;
+  border: 3px solid var(--chalk-accent);
+  background-color: rgba(0, 0, 0, 0.22);
+  color: var(--chalk-accent);
+}
+
+.game-option-btn {
+  min-width: 84px;
+  min-height: 60px;
+  color: var(--board-bg-deep);
+}

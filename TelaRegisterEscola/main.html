@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="../assets/css/theme.css">
 </head>
-<body>
+<body data-page="register-escola">
   <a class="skip-link" href="#conteudo-principal">Pular para o formulário de cadastro</a>
 
   <header>
@@ -27,7 +27,7 @@
               <a class="nav-link" href="../TelaHome/index.html">Início</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="../TelaHome/index.html#secao-jogo">O Jogo</a>
+              <a class="nav-link" href="../TelaJogos/index.html">Jogos</a>
             </li>
             <li class="nav-item dropdown">
               <a class="nav-link dropdown-toggle active" aria-current="page" href="../TelaRegisterGeral/index.html" id="menuCadastros" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -60,16 +60,19 @@
 
   <main id="conteudo-principal" class="board-wrapper">
     <section class="board-stage board-stage--centered" aria-labelledby="titulo-escola">
-      <div class="board-card board-card--md">
+      <div class="board-card board-card--lg">
         <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
           <div>
             <h1 id="titulo-escola" class="board-card-title">Cadastrar Escola</h1>
-            <p class="board-card-subtitle mb-0">A escola deve estar vinculada a uma Prefeitura já cadastrada (RF04/RF05).</p>
+            <p class="board-card-subtitle mb-0">A escola deve estar vinculada a uma Prefeitura já cadastrada e ativa (RF04/RF05 · RN02, RN04, RN05).</p>
           </div>
           <img src="../assets/img/sprites/livro-azul.png" alt="" class="book-icon pixel-art d-none d-sm-block" aria-hidden="true">
         </div>
 
-        <form action="#" method="post">
+        <div id="escola-feedback" class="d-none" role="status" aria-live="polite"></div>
+        <div id="escola-edit-banner" class="alert alert-info d-none mb-3" role="status"></div>
+
+        <form id="form-escola" novalidate>
           <div class="row g-3">
             <div class="col-md-7">
               <label for="escola-nome" class="form-label">Nome da Escola <span class="required-mark">*</span></label>
@@ -77,19 +80,27 @@
             </div>
             <div class="col-md-5">
               <label for="escola-cnpj" class="form-label">CNPJ <span class="required-mark">*</span></label>
-              <input type="text" class="form-control" id="escola-cnpj" name="cnpj" placeholder="00.000.000/0001-00" inputmode="numeric" required>
+              <input type="text" class="form-control" id="escola-cnpj" name="cnpj" data-mask="cnpj" placeholder="00.000.000/0001-00" inputmode="numeric" required>
             </div>
 
             <div class="col-md-6">
-              <label for="escola-prefeitura" class="form-label">Prefeitura Vinculada <span class="required-mark">*</span></label>
-              <select class="form-select" id="escola-prefeitura" name="prefeitura_id" required>
-                <option value="" selected disabled>Selecione a prefeitura</option>
-                <option value="ourinhos-sp">Prefeitura Municipal de Ourinhos - SP</option>
+              <label for="escola-login" class="form-label">Login de Acesso <span class="required-mark">*</span></label>
+              <input type="text" class="form-control" id="escola-login" name="login" placeholder="Ex.: esc.novaescola" autocomplete="off" required>
+            </div>
+            <div class="col-md-6" id="escola-senha-wrapper">
+              <label for="escola-senha" class="form-label">Senha Inicial <span class="required-mark">*</span></label>
+              <input type="password" class="form-control" id="escola-senha" name="senha" placeholder="Mínimo 6 caracteres" autocomplete="new-password" required>
+            </div>
+
+            <div class="col-md-6">
+              <label for="escola-prefeitura" class="form-label">Prefeitura Vinculada (RN02) <span class="required-mark">*</span></label>
+              <select class="form-select" id="escola-prefeitura" name="prefeituraId" required>
+                <option value="" selected disabled>Carregando prefeituras...</option>
               </select>
             </div>
             <div class="col-md-6">
               <label for="escola-responsavel" class="form-label">Funcionário Responsável / Direção <span class="required-mark">*</span></label>
-              <input type="text" class="form-control" id="escola-responsavel" name="funcionario_responsavel" placeholder="Nome completo do responsável" required>
+              <input type="text" class="form-control" id="escola-responsavel" name="funcionarioResponsavel" placeholder="Nome completo do responsável" required>
             </div>
 
             <div class="col-md-6">
@@ -98,7 +109,7 @@
             </div>
             <div class="col-md-6">
               <label for="escola-telefone" class="form-label">Telefone <span class="required-mark">*</span></label>
-              <input type="tel" class="form-control" id="escola-telefone" name="telefone" placeholder="(14) 3302-0000" required>
+              <input type="tel" class="form-control" id="escola-telefone" name="telefone" data-mask="phone" placeholder="(14) 3302-0000" required>
             </div>
 
             <div class="col-md-6">
@@ -111,15 +122,39 @@
             </div>
             <div class="col-md-3">
               <label for="escola-cep" class="form-label">CEP <span class="required-mark">*</span></label>
-              <input type="text" class="form-control" id="escola-cep" name="cep" placeholder="00000-000" inputmode="numeric" required>
+              <input type="text" class="form-control" id="escola-cep" name="cep" data-mask="cep" placeholder="00000-000" inputmode="numeric" required>
             </div>
 
             <div class="col-12 d-flex flex-column flex-sm-row gap-2 pt-2">
-              <button type="submit" class="btn btn-brand flex-grow-1">Cadastrar Escola</button>
+              <button type="submit" class="btn btn-brand flex-grow-1" id="btn-escola-submit">Cadastrar Escola</button>
+              <button type="button" class="btn btn-outline-secondary d-none" id="btn-escola-cancelar">Cancelar Edição</button>
               <a href="../TelaRegisterGeral/index.html" class="btn btn-outline-brand">Voltar</a>
             </div>
           </div>
         </form>
+
+        <!-- Listagem ordenada alfabeticamente (RN07) -->
+        <div class="crud-table-card pt-4 mt-4 border-top">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="h5 fw-bold mb-0" style="color: var(--board-bg-deep);">Escolas Cadastradas (Ordem Alfabética · RN07)</h2>
+            <span class="small text-muted">Inativação e exclusão exigem login + senha (RN08).</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle crud-table mb-0">
+              <thead>
+                <tr>
+                  <th>Escola / Inscrição</th>
+                  <th>CNPJ</th>
+                  <th>Prefeitura (RN02)</th>
+                  <th>Responsável</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-escolas"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -132,6 +167,7 @@
         </div>
         <div class="col-md-6 text-md-end small">
           <a href="../TelaHome/index.html" class="me-3">Início</a>
+          <a href="../TelaJogos/index.html" class="me-3">Jogos</a>
           <a href="../TelaRegisterGeral/index.html" class="me-3">Central de Cadastros</a>
           <a href="../TelaSobre/index.html">Sobre</a>
         </div>
@@ -140,5 +176,8 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/storage.js" defer></script>
+  <script src="../assets/js/rules.js" defer></script>
+  <script src="../assets/js/forms.js" defer></script>
 </body>
 </html>
