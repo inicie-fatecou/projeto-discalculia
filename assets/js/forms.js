@@ -130,7 +130,10 @@
         fb.className = "invalid-feedback d-block js-field-error";
         fb.textContent = msg;
         if (field.parentElement) {
-          field.parentElement.appendChild(fb);
+          var hostEl = field.parentElement.classList.contains("input-group") && field.parentElement.parentElement
+            ? field.parentElement.parentElement
+            : field.parentElement;
+          hostEl.appendChild(fb);
         }
         if (!firstInvalid && typeof field.focus === "function") {
           firstInvalid = field;
@@ -215,8 +218,59 @@
   }
 
   // ========================================================================
-  // Sessão na Navbar (clicável -> TelaPerfil) e visibilidade do link Painel
+  // Sessão na Navbar (3 zonas: Marca | Menu filtrado | Entrar ou Dropdown Único)
   // ========================================================================
+  function filterCadastrosDropdown(session) {
+    var dropdownLi = document.querySelector("[data-nav-cadastros-group]") ||
+      (document.getElementById("menuCadastros") ? document.getElementById("menuCadastros").closest("li") : null);
+    if (!dropdownLi) return;
+
+    if (session && session.perfil === "aluno") {
+      dropdownLi.classList.add("d-none");
+      return;
+    }
+    dropdownLi.classList.remove("d-none");
+
+    var menu = dropdownLi.querySelector(".dropdown-menu");
+    if (!menu) return;
+
+    var caps = App.rules.getRoleCapabilities(session);
+    var entityHrefMap = {
+      prefeituras: "TelaRegisterPrefeitura",
+      escolas: "TelaRegisterEscola",
+      professores: "TelaRegisterProfessor",
+      alunos: "TelaRegisterAluno"
+    };
+
+    var visibleCount = 0;
+    menu.querySelectorAll("a.dropdown-item").forEach(function (link) {
+      var href = link.getAttribute("href") || "";
+      var matchedEntity = link.getAttribute("data-nav-entity");
+      if (!matchedEntity) {
+        Object.keys(entityHrefMap).forEach(function (ent) {
+          if (href.indexOf(entityHrefMap[ent]) !== -1) matchedEntity = ent;
+        });
+      }
+      if (!matchedEntity) return;
+
+      var li = link.closest("li");
+      if (!li) return;
+      if (!session) {
+        li.classList.remove("d-none");
+        visibleCount += 1;
+      } else {
+        var allowed = Boolean(caps[matchedEntity] && caps[matchedEntity].view);
+        li.classList.toggle("d-none", !allowed);
+        if (allowed) visibleCount += 1;
+      }
+    });
+
+    var divider = menu.querySelector(".dropdown-divider");
+    if (divider && divider.parentElement) {
+      divider.parentElement.classList.toggle("d-none", visibleCount === 0);
+    }
+  }
+
   function initNavbarSession() {
     if (!App.storage || !App.rules) return;
     var session = App.storage.getSession();
@@ -226,37 +280,53 @@
       el.classList.toggle("d-none", !canDash);
     });
 
+    filterCadastrosDropdown(session);
+
     var navActions = document.querySelector(".nav-actions");
     if (!navActions || !session) return;
 
     var currentPage = document.body ? document.body.getAttribute("data-page") : "";
     var isAdmin = session.perfil === "administrador";
-    var pillLabelHtml = isAdmin
-      ? '<span class="session-role-badge">Administrador</span>'
-      : '<span class="session-pill-name">' +
+    var triggerLabelHtml = isAdmin
+      ? '<span class="nav-role-tag">Administrador</span>'
+      : '<span class="nav-account-name">' +
         escapeHtml(session.login) +
-        '</span><span class="session-role-badge">' +
+        '</span><span class="nav-role-tag">' +
         escapeHtml(session.perfil) +
         "</span>";
 
-    var hubActiveClass = currentPage === "inicio-perfil" ? " active" : "";
-    var badge = document.createElement("div");
-    badge.className = "session-pill";
-    badge.innerHTML =
-      '<a href="../TelaPerfil/index.html" class="session-pill-link" title="Minha Conta — ' +
+    var hubActive = currentPage === "inicio-perfil" ? " active" : "";
+    var perfilActive = currentPage === "perfil" ? " active" : "";
+    var userIconSvg =
+      '<svg class="nav-user-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
+      '<path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/>' +
+      '<path fill-rule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1"/>' +
+      "</svg>";
+
+    var dropdown = document.createElement("div");
+    dropdown.className = "dropdown nav-user-dropdown";
+    dropdown.innerHTML =
+      '<button type="button" class="btn nav-user-toggle dropdown-toggle" id="menuUsuarioLogado" data-bs-toggle="dropdown" aria-expanded="false" title="Menu da conta — ' +
       escapeHtml(session.nome) +
       '">' +
-      pillLabelHtml +
-      "</a>" +
-      '<a href="../TelaInicioPerfil/index.html" class="session-hub-link' +
-      hubActiveClass +
-      '" title="Boas-vindas e atalhos do perfil">Atalhos</a>' +
-      '<button type="button" class="btn session-logout-btn" id="btn-logout-session">Sair</button>';
+      userIconSvg +
+      triggerLabelHtml +
+      "</button>" +
+      '<ul class="dropdown-menu dropdown-menu-end nav-user-menu" aria-labelledby="menuUsuarioLogado">' +
+      '  <li class="nav-user-menu-header">' +
+      '    <div class="fw-bold small text-truncate" style="color: var(--board-bg-deep);">' + escapeHtml(session.nome) + "</div>" +
+      '    <div class="text-muted" style="font-size: 0.76rem;">' + escapeHtml(isAdmin ? "Acesso Global · " + session.login : session.login) + "</div>" +
+      "  </li>" +
+      '  <li><a class="dropdown-item' + hubActive + '" href="../TelaInicioPerfil/index.html">Atalhos</a></li>' +
+      '  <li><a class="dropdown-item' + perfilActive + '" href="../TelaPerfil/index.html">Minha Conta</a></li>' +
+      '  <li><hr class="dropdown-divider"></li>' +
+      '  <li><button type="button" class="dropdown-item text-danger fw-semibold" id="btn-logout-session">Sair</button></li>' +
+      "</ul>";
 
     navActions.innerHTML = "";
-    navActions.appendChild(badge);
+    navActions.appendChild(dropdown);
 
-    var logoutBtn = badge.querySelector("#btn-logout-session");
+    var logoutBtn = dropdown.querySelector("#btn-logout-session");
     if (logoutBtn) {
       logoutBtn.addEventListener("click", function () {
         App.storage.clearSession();
@@ -291,7 +361,10 @@
       "          </div>" +
       '          <div id="modalRN08PwdGroup">' +
       '            <label for="rn08-senha" class="form-label">Confirme sua senha (<span id="modalRN08User"></span>) <span class="required-mark">*</span></label>' +
-      '            <input type="password" class="form-control" id="rn08-senha" autocomplete="current-password" placeholder="Digite a senha do usuário logado" required>' +
+      '            <div class="input-group password-field-group">' +
+      '              <input type="password" class="form-control" id="rn08-senha" autocomplete="current-password" placeholder="Digite a senha do usuário logado" required>' +
+      '              <button type="button" class="btn btn-password-toggle" data-toggle-password="rn08-senha" aria-pressed="false" aria-label="Mostrar senha" title="Mostrar senha"><i class="bi bi-eye" aria-hidden="true"></i></button>' +
+      "            </div>" +
       "          </div>" +
       "        </div>" +
       '        <div class="modal-footer">' +
@@ -320,6 +393,15 @@
 
     showFeedback(feedbackEl, "", "");
     pwdInput.value = "";
+    pwdInput.type = "password";
+    var rn08Toggle = modalEl.querySelector('[data-toggle-password="rn08-senha"]');
+    if (rn08Toggle) {
+      rn08Toggle.setAttribute("aria-pressed", "false");
+      rn08Toggle.setAttribute("aria-label", "Mostrar senha");
+      rn08Toggle.setAttribute("title", "Mostrar senha");
+      var rn08Icon = rn08Toggle.querySelector("i");
+      if (rn08Icon) rn08Icon.className = "bi bi-eye";
+    }
     descEl.textContent = options.description || "Confirme a operação.";
 
     var session = App.storage.getSession();
@@ -2229,17 +2311,133 @@
   }
 
   // ========================================================================
+  // TelaRecuperarSenha — Fluxo dedicado RF01 / RF03 / RF05 / RF07
+  // ========================================================================
+  function initRecuperarSenhaPage() {
+    var formLookup = document.getElementById("form-recuperar-conta");
+    var feedbackLookup = document.getElementById("recuperar-feedback");
+    var stepReset = document.getElementById("recuperar-etapa-redefinir");
+    var protocolBadge = document.getElementById("recuperar-protocolo-codigo");
+    var formReset = document.getElementById("form-redefinir-senha");
+    var feedbackReset = document.getElementById("redefinir-feedback");
+    if (!formLookup || !App.rules) return;
+
+    var pendingRecovery = null;
+
+    formLookup.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      clearFieldErrors(formLookup);
+      var idInput = document.getElementById("recuperar-identificador");
+      var val = idInput ? idInput.value.trim() : "";
+
+      if (!val) {
+        applyFieldErrors(formLookup, { identificador: "Informe seu login, CNPJ, e-mail ou matrícula." });
+        showFeedback(feedbackLookup, "danger", "Informe um identificador para localizar sua conta.");
+        return;
+      }
+
+      var res = App.rules.recoverPassword(val);
+      if (!res.ok) {
+        pendingRecovery = null;
+        if (stepReset) stepReset.classList.add("d-none");
+        showFeedback(feedbackLookup, "danger", res.error);
+        return;
+      }
+
+      pendingRecovery = {
+        entity: res.entity,
+        id: res.accountId,
+        protocol: res.protocol
+      };
+
+      showFeedback(feedbackLookup, "success", res.message);
+      if (protocolBadge) protocolBadge.textContent = res.protocol;
+      if (stepReset) {
+        stepReset.classList.remove("d-none");
+        var protoInput = document.getElementById("redefinir-protocolo");
+        if (protoInput) {
+          protoInput.value = res.protocol;
+          protoInput.focus();
+        }
+      }
+    });
+
+    if (formReset) {
+      formReset.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        if (!pendingRecovery) {
+          showFeedback(feedbackReset, "warning", "Localize sua conta primeiro na etapa acima.");
+          return;
+        }
+        var proto = document.getElementById("redefinir-protocolo").value;
+        var nova = document.getElementById("redefinir-nova-senha").value;
+        var conf = document.getElementById("redefinir-confirma-senha").value;
+
+        var res = App.rules.completePasswordRecovery(
+          pendingRecovery.entity,
+          pendingRecovery.id,
+          proto,
+          nova,
+          conf
+        );
+        if (!res.ok) {
+          showFeedback(feedbackReset, "danger", res.error);
+          return;
+        }
+
+        formReset.reset();
+        pendingRecovery = null;
+        showFeedback(feedbackReset, "success", res.message);
+      });
+    }
+  }
+
+  // ========================================================================
+  // Toggle Delegável de Mostrar/Ocultar Senha (data-toggle-password="<id>")
+  // ========================================================================
+  var passwordToggleBound = false;
+
+  function bindPasswordToggles() {
+    if (passwordToggleBound) return;
+    passwordToggleBound = true;
+
+    document.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest("[data-toggle-password]") : null;
+      if (!btn) return;
+
+      var targetId = btn.getAttribute("data-toggle-password");
+      var input = targetId ? document.getElementById(targetId) : null;
+      if (!input) return;
+
+      var show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.setAttribute("aria-pressed", show ? "true" : "false");
+      var label = show ? "Ocultar senha" : "Mostrar senha";
+      btn.setAttribute("aria-label", label);
+      btn.setAttribute("title", label);
+
+      var icon = btn.querySelector("i");
+      if (icon) {
+        icon.classList.toggle("bi-eye", !show);
+        icon.classList.toggle("bi-eye-slash", show);
+      }
+    });
+  }
+
+  // ========================================================================
   // Bootstrap inicial da camada
   // ========================================================================
   function init() {
     if (App.storage) App.storage.load();
     initNavbarSession();
     bindMasks(document);
+    bindPasswordToggles();
 
     var page = document.body ? document.body.getAttribute("data-page") : "";
     if (page === "inicio-perfil") initInicioPerfilPage();
     else if (page === "perfil") initPerfilPage();
     else if (page === "login") initLoginPage();
+    else if (page === "recuperar-senha") initRecuperarSenhaPage();
     else if (page === "register-geral") initRegisterGeralPage();
     else if (page === "register-prefeitura") initPrefeituraPage();
     else if (page === "register-escola") initEscolaPage();

@@ -27,6 +27,9 @@
   --radius-control: 8px;
   --shadow-card: 0 12px 28px rgba(10, 32, 20, 0.24);
   --shadow-soft: 0 4px 14px rgba(10, 32, 20, 0.1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 160ms;
+  --t-med: 280ms;
 }
 
 *,
@@ -97,23 +100,24 @@ main {
    ========================================================================== */
 .site-navbar {
   background-color: var(--bg-navbar);
-  border-bottom: 2px solid #c6cbc8;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-  padding-top: 0.45rem;
-  padding-bottom: 0.45rem;
+  border-bottom: 1.5px solid rgba(23, 89, 53, 0.14);
+  box-shadow: 0 3px 14px rgba(18, 42, 29, 0.07);
+  min-height: 82px;
+  padding-block: 0.65rem;
 }
 
 .site-navbar .navbar-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  font-weight: 800;
-  font-size: 1.1rem;
-  letter-spacing: 0.05em;
+  gap: 0.7rem;
+  font-weight: 700;
+  font-size: 1.4rem;
+  letter-spacing: -0.01em;
   color: var(--board-bg-deep);
   text-transform: uppercase;
-  padding-top: 0.2rem;
-  padding-bottom: 0.2rem;
+  white-space: nowrap;
+  padding-top: 0.1rem;
+  padding-bottom: 0.1rem;
 }
 
 .site-navbar .navbar-brand:hover,
@@ -122,52 +126,89 @@ main {
 }
 
 .brand-badge-sprite {
-  width: 40px;
-  height: 40px;
+  width: 50px;
+  height: 50px;
   object-fit: contain;
   flex-shrink: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .site-navbar .navbar-nav {
-  gap: 0.25rem;
+  gap: 0.5rem;
 }
 
 .site-navbar .nav-link {
+  position: relative;
   color: var(--ink);
   font-weight: 600;
-  font-size: 0.94rem;
-  padding: 0.48rem 0.9rem;
-  border-radius: var(--radius-control);
-  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  font-size: 1.02rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 8px;
+  white-space: nowrap;
+  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.site-navbar .nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.12rem;
+  height: 2.5px;
+  border-radius: 999px;
+  background-color: var(--brand-green);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform var(--t-med) var(--ease-out);
 }
 
 .site-navbar .nav-link:hover,
 .site-navbar .nav-link:focus-visible {
-  background-color: rgba(23, 89, 53, 0.08);
+  background-color: rgba(23, 89, 53, 0.06);
   color: var(--brand-green);
+}
+
+.site-navbar .nav-link:hover::after,
+.site-navbar .nav-link:focus-visible::after,
+.site-navbar .nav-link.active::after {
+  transform: scaleX(1);
 }
 
 .site-navbar .nav-link.active {
-  background-color: rgba(23, 89, 53, 0.1);
+  background-color: transparent;
   color: var(--brand-green);
   font-weight: 700;
-  box-shadow: inset 0 -2.5px 0 var(--brand-green);
 }
 
 .site-navbar .nav-actions {
+  display: flex;
   align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
 }
 
 .site-navbar .nav-actions .btn {
-  min-height: 40px;
-  padding: 0.42rem 1rem;
-  font-size: 0.92rem;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 1.2rem;
+  border-radius: 10px;
+  font-size: 0.96rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
 }
 
 .site-navbar .dropdown-menu {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-soft);
+}
+
+.site-navbar .dropdown-menu.show {
+  animation: dropdownReveal var(--t-fast) var(--ease-out);
 }
 
 .site-navbar .dropdown-item:active,
@@ -197,7 +238,7 @@ main {
   min-height: 44px;
   padding: 0.55rem 1.25rem;
   border-radius: var(--radius-control);
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
 }
 
 .btn-brand:hover,
@@ -205,6 +246,14 @@ main {
   background-color: var(--brand-green-hover);
   border-color: var(--brand-green-hover);
   color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(16, 64, 38, 0.2);
+}
+
+.btn-brand:active,
+.btn-outline-brand:active,
+.btn-outline-neutral:active {
+  transform: translateY(0);
 }
 
 .btn-brand:focus-visible,
@@ -520,18 +569,56 @@ main {
 .number-strip {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 1rem;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
   background-color: var(--board-bg-deep);
   border-radius: var(--radius-card);
   border: 4px solid var(--board-frame);
 }
 
-.number-strip img {
-  width: 44px;
-  height: 44px;
+.number-strip img,
+.number-strip-img {
+  width: 56px;
+  height: 56px;
   object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  transition: transform 0.16s ease;
+}
+
+.number-strip img:hover {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.number-strip-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  border: 2px solid var(--chalk-accent);
+  background-color: rgba(255, 255, 255, 0.12);
+  color: var(--chalk-accent);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+@media (max-width: 575.98px) {
+  .number-strip {
+    gap: 0.5rem;
+    padding: 0.85rem;
+  }
+
+  .number-strip img,
+  .number-strip-img,
+  .number-strip-fallback {
+    width: 44px;
+    height: 44px;
+    font-size: 1.25rem;
+  }
 }
 
 /* ==========================================================================
@@ -689,31 +776,63 @@ main {
 }
 
 /* ==========================================================================
-   Etapa 2 — Sessão, Tabelas CRUD, Checkboxes N:N e Palco Interativo de Jogos
+   Sessão na Navbar (dropdown único do usuário — 3 zonas limpas)
    ========================================================================== */
-.session-pill {
-  background-color: #ffffff;
-  border: 1.5px solid var(--border-subtle);
-  border-radius: 999px;
-  padding: 0.2rem 0.35rem 0.2rem 0.65rem;
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 0.45rem;
-  white-space: nowrap;
+.nav-user-dropdown {
+  position: relative;
 }
 
-.session-pill .session-role-badge {
+.site-navbar .nav-actions .btn.nav-user-toggle {
+  min-height: 44px;
+  height: 44px;
+  padding: 0 1.2rem;
+  border-radius: 10px;
+  border: 1.5px solid rgba(23, 89, 53, 0.24);
+  background-color: var(--brand-green-soft);
+  color: var(--board-bg-deep);
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  white-space: nowrap;
+  max-width: 270px;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.site-navbar .nav-actions .btn.nav-user-toggle:hover,
+.site-navbar .nav-actions .btn.nav-user-toggle:focus-visible,
+.site-navbar .nav-actions .btn.nav-user-toggle[aria-expanded="true"] {
+  background-color: rgba(23, 89, 53, 0.16);
+  border-color: var(--brand-green);
+  color: var(--brand-green);
+}
+
+.nav-user-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--brand-green);
+}
+
+.nav-account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 120px;
+}
+
+.nav-role-tag {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 24px;
+  height: 22px;
   padding: 0 0.55rem;
-  border-radius: 999px;
+  border-radius: 6px;
   background-color: var(--brand-green);
   color: #ffffff;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -722,56 +841,103 @@ main {
   flex-shrink: 0;
 }
 
-.site-navbar .nav-actions .btn.session-logout-btn {
-  min-height: 28px;
-  height: 28px;
-  padding: 0 0.75rem;
-  border-radius: 999px;
-  border: 1.5px solid var(--border-subtle);
-  background-color: var(--surface-soft);
-  color: var(--ink);
+.nav-user-menu {
+  min-width: 224px;
+  padding: 0.45rem 0;
+}
+
+.nav-user-menu-header {
+  padding: 0.4rem 1rem 0.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 0.25rem;
+}
+
+.nav-user-menu .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  padding: 0.45rem 1rem;
+}
+
+.nav-user-menu .dropdown-item.text-danger:hover,
+.nav-user-menu .dropdown-item.text-danger:focus-visible {
+  background-color: #fef2f2;
+  color: #991b1b !important;
+}
+
+.form-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.form-action-bar .btn {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 1.1rem;
+  border-width: 1.5px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.demo-login-grid .btn {
+  text-align: left;
   font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1;
+  line-height: 1.3;
+  padding: 0.45rem 0.65rem;
+}
+
+/* ==========================================================================
+   Toggle Mostrar/Ocultar Senha (bi-eye / bi-eye-slash — altura alinhada)
+   ========================================================================== */
+.password-field-group {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+.password-field-group .form-control {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  min-width: 0;
+}
+
+.password-field-group .btn-password-toggle {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.8rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.site-navbar .nav-actions .btn.session-logout-btn:hover,
-.site-navbar .nav-actions .btn.session-logout-btn:focus-visible {
-  background-color: #fee2e2;
-  border-color: #dc2626;
-  color: #991b1b;
-}
-
-.session-hub-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 28px;
-  padding: 0 0.65rem;
-  border-radius: 999px;
-  border: 1.5px solid var(--border-subtle);
   background-color: #ffffff;
-  color: var(--board-bg-deep);
-  font-size: 0.78rem;
-  font-weight: 600;
+  border: 1.5px solid var(--border-subtle);
+  border-left: 0;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  color: var(--ink-muted);
+  font-size: 1.05rem;
   line-height: 1;
-  text-decoration: none;
-  white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
-.session-hub-link:hover,
-.session-hub-link:focus-visible,
-.session-hub-link.active {
+.password-field-group .btn-password-toggle:hover,
+.password-field-group .btn-password-toggle:focus-visible {
   background-color: var(--brand-green-soft);
   border-color: var(--brand-green);
   color: var(--brand-green);
+  z-index: 3;
+}
+
+.password-field-group .form-control.is-invalid + .btn-password-toggle {
+  border-color: #dc3545;
 }
 
 .checkbox-panel {
@@ -865,11 +1031,85 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 140px;
-  height: 140px;
+  width: 148px;
+  height: 148px;
   background-color: rgba(255, 255, 255, 0.1);
   border: 3px dashed rgba(243, 223, 124, 0.55);
   border-radius: 14px;
+  padding: 0.5rem;
+}
+
+.number-sprite-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  vertical-align: middle;
+}
+
+.number-sprite {
+  display: inline-block;
+  object-fit: contain;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.number-normal {
+  display: inline-block;
+  object-fit: contain;
+  pointer-events: none;
+  border: 0;
+  background: transparent;
+}
+
+.number-normal--chalk {
+  filter: invert(1) contrast(1.18);
+  mix-blend-mode: screen;
+}
+
+.number-normal--light {
+  mix-blend-mode: multiply;
+}
+
+.game-answer-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  min-height: 54px;
+  padding: 0.15rem 0.55rem;
+  border-radius: 10px;
+  border: 2px dashed rgba(243, 223, 124, 0.6);
+  background-color: transparent;
+}
+
+.number-sprite-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+.game-option-btn {
+  min-width: 84px;
+  min-height: 64px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.85rem;
+}
+
+.dot-hint-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(243, 223, 124, 0.45);
 }
 
 .game-nav-btn {
@@ -1026,14 +1266,165 @@ main {
 .xp-toast {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.7rem;
+  gap: 0.4rem;
+  padding: 0.32rem 0.85rem;
   border-radius: 999px;
-  background-color: rgba(243, 223, 124, 0.2);
+  background-color: rgba(243, 223, 124, 0.22);
   border: 1.5px solid var(--chalk-accent);
   color: var(--chalk-accent);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
+}
+
+.xp-toast--celebrate {
+  background: linear-gradient(90deg, rgba(243, 223, 124, 0.28), rgba(167, 215, 184, 0.28));
+  box-shadow: 0 0 14px rgba(243, 223, 124, 0.32);
+  animation: xpBannerPop 0.45s ease;
+}
+
+.owl-howto-box {
+  background-color: rgba(243, 223, 124, 0.14);
+  border: 1px dashed rgba(243, 223, 124, 0.72);
+  border-radius: 10px;
+  padding: 0.5rem 0.7rem;
+  color: #ffffff;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.chalk-visual-guide {
+  display: inline-block;
+  padding: 0.55rem 0.9rem;
+  border-radius: 12px;
+  border: 1.5px dashed transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.chalk-visual-guide--highlight {
+  background-color: rgba(243, 223, 124, 0.15);
+  border-color: var(--chalk-accent);
+  box-shadow: 0 0 0 3px rgba(243, 223, 124, 0.2);
+}
+
+.chalk-group-box {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(243, 223, 124, 0.35);
+}
+
+.mascote-coach-img--nudge {
+  animation: mascotNudge 0.45s ease;
+}
+
+@keyframes xpBannerPop {
+  0% { opacity: 0; transform: translateY(-6px) scale(0.92); }
+  65% { opacity: 1; transform: translateY(0) scale(1.06); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes mascotNudge {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-6deg); }
+  70% { transform: rotate(5deg); }
+}
+
+/* ==========================================================================
+   Etapa 6 — Sistema de Movimento, Microinterações, Reveal e Skeleton Shimmer
+   ========================================================================== */
+.xp-badge-pop {
+  animation: xpBadgePop var(--t-med) var(--ease-out);
+}
+
+.btn-wrong-shake {
+  animation: microShake var(--t-med) var(--ease-out);
+}
+
+.dot-line-new {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  animation: dotStrokeDraw var(--t-med) var(--ease-out) forwards;
+}
+
+.kpi-card {
+  transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(10, 32, 20, 0.12);
+}
+
+/* Entrada escalonada discreta (visível mesmo sem JS graças a backwards) */
+.reveal-in {
+  animation: softFadeUp var(--t-med) var(--ease-out) backwards;
+}
+
+.reveal-delay-1 {
+  animation-delay: 70ms;
+}
+
+.reveal-delay-2 {
+  animation-delay: 140ms;
+}
+
+.reveal-delay-3 {
+  animation-delay: 210ms;
+}
+
+/* Skeleton shimmer leve para estados de carregamento em TelaDashboard */
+.skeleton-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.skeleton-bar {
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #e7ede9 25%, #f3f7f4 50%, #e7ede9 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.3s ease-in-out infinite;
+}
+
+.skeleton-bar--lg {
+  height: 24px;
+}
+
+@keyframes dropdownReveal {
+  0% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes softFadeUp {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes xpBadgePop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.12); border-color: var(--brand-green); }
+  100% { transform: scale(1); }
+}
+
+@keyframes microShake {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  78% { transform: translateX(-3px); }
+}
+
+@keyframes dotStrokeDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes skeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
 .dot-next-ring {
@@ -1078,6 +1469,41 @@ main {
 }
 
 @media (max-width: 991.98px) {
+  .site-navbar {
+    min-height: 64px;
+    padding-block: 0.45rem;
+  }
+
+  .site-navbar .navbar-brand {
+    font-size: 1.16rem;
+    gap: 0.55rem;
+  }
+
+  .brand-badge-sprite {
+    width: 40px;
+    height: 40px;
+  }
+
+  .site-navbar .navbar-nav {
+    gap: 0.15rem;
+    padding-top: 0.35rem;
+  }
+
+  .site-navbar .nav-link {
+    font-size: 0.98rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .site-navbar .nav-link.active {
+    border-radius: 8px;
+    box-shadow: inset 3px 0 0 var(--brand-green);
+    background-color: rgba(23, 89, 53, 0.08);
+  }
+
+  .site-navbar .nav-link::after {
+    display: none;
+  }
+
   .scene-sprite {
     max-height: 200px;
   }
@@ -1086,13 +1512,41 @@ main {
     max-height: 112px;
   }
 
-  .session-pill {
+  .site-navbar .nav-actions {
     width: 100%;
+    justify-content: stretch;
+    padding-top: 0.65rem;
+    margin-top: 0.35rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .site-navbar .nav-actions > .btn,
+  .nav-user-dropdown,
+  .site-navbar .nav-actions .btn.nav-user-toggle {
+    width: 100%;
+    max-width: 100%;
+    min-height: 42px;
+    height: 42px;
     justify-content: space-between;
+  }
+
+  .nav-user-menu {
+    width: 100%;
   }
 }
 
 @media (max-width: 767.98px) {
+  .site-navbar {
+    min-height: 58px;
+    padding-top: 0.38rem;
+    padding-bottom: 0.38rem;
+  }
+
+  .site-navbar .navbar-brand {
+    font-size: 1.04rem;
+    gap: 0.45rem;
+  }
+
   .brand-badge-sprite {
     width: 34px;
     height: 34px;
@@ -1115,45 +1569,40 @@ main {
 @media (prefers-reduced-motion: reduce) {
   .board-stage--hit,
   .mascote-coach-img--celebrate,
+  .mascote-coach-img--nudge,
+  .xp-toast--celebrate,
+  .xp-badge-pop,
+  .btn-wrong-shake,
+  .dot-line-new,
+  .reveal-in,
+  .skeleton-bar,
+  .site-navbar .dropdown-menu.show,
   .confetti-piece,
   .dot-next-ring {
     animation: none !important;
+    transition: none !important;
+  }
+
+  .dot-line-new {
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .site-navbar .nav-link::after,
+  .btn-brand,
+  .btn-outline-brand,
+  .btn-outline-neutral,
+  .kpi-card,
+  .role-card,
+  .profile-hub-card,
+  .sprite-tile {
+    transition: none !important;
   }
 }
 
 /* ==========================================================================
-   Etapa 5 — Pílula clicável, Início do Perfil, Dashboard e Impressão
+   Etapa 5 — Início do Perfil, Dashboard e Impressão
    ========================================================================== */
-.session-pill-link {
-  color: var(--ink);
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  height: 28px;
-  line-height: 1;
-  border-radius: 999px;
-  padding: 0 0.2rem;
-  white-space: nowrap;
-  transition: color 0.15s ease;
-}
-
-.session-pill-link:hover,
-.session-pill-link:focus-visible {
-  color: var(--brand-green);
-  text-decoration: underline;
-}
-
-.session-pill-name {
-  max-width: 138px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.86rem;
-  font-weight: 600;
-  line-height: 1.1;
-}
-
 .profile-hub-banner {
   background-color: var(--surface-soft);
   border: 1.5px solid var(--brand-green);

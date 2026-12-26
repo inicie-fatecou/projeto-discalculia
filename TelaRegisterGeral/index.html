@@ -33,17 +33,17 @@
             <li class="nav-item d-none" data-nav-dashboard>
               <a class="nav-link" href="../TelaDashboard/index.html">Painel</a>
             </li>
-            <li class="nav-item dropdown">
+            <li class="nav-item dropdown" data-nav-cadastros-group>
               <a class="nav-link dropdown-toggle active" aria-current="page" href="./index.html" id="menuCadastros" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 Cadastros
               </a>
               <ul class="dropdown-menu" aria-labelledby="menuCadastros">
                 <li><a class="dropdown-item active" aria-current="page" href="./index.html">Central de Cadastros</a></li>
                 <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterEscola/main.html">Escola</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterProfessor/index.html">Professor</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterAluno/main.html">Aluno</a></li>
+                <li><a class="dropdown-item" data-nav-entity="prefeituras" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
+                <li><a class="dropdown-item" data-nav-entity="escolas" href="../TelaRegisterEscola/main.html">Escola</a></li>
+                <li><a class="dropdown-item" data-nav-entity="professores" href="../TelaRegisterProfessor/index.html">Professor</a></li>
+                <li><a class="dropdown-item" data-nav-entity="alunos" href="../TelaRegisterAluno/main.html">Aluno</a></li>
               </ul>
             </li>
             <li class="nav-item">
@@ -51,11 +51,8 @@
             </li>
           </ul>
 
-          <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 nav-actions">
-            <a href="../TelaLogin/main.html" class="btn btn-outline-brand">Entrar</a>
-            <a href="../TelaLogin/main.html" class="d-none d-lg-inline-flex align-items-center" aria-label="Perfil do usuário">
-              <img src="../assets/img/ui/avatar-usuario.png" alt="Ícone de perfil do usuário" class="user-icon">
-            </a>
+          <div class="nav-actions">
+            <a href="../TelaLogin/main.html" class="btn btn-brand">Entrar</a>
           </div>
         </div>
       </div>
@@ -65,7 +62,7 @@
   <main id="conteudo-principal" class="board-wrapper">
     <section class="board-stage board-stage--centered" aria-labelledby="titulo-central">
       <div class="board-card board-card--lg">
-        <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-3 mb-4">
+        <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-3 mb-4 pb-3 border-bottom">
           <div class="text-center text-md-start">
             <h1 id="titulo-central" class="board-card-title">Central de Cadastros</h1>
             <p class="board-card-subtitle mb-0">
@@ -170,12 +167,12 @@
                   Exporte ou importe um snapshot JSON de <code>discalculando_db_v1</code> com validação de schema e confirmação antes de sobrescrever.
                 </p>
               </div>
-              <div class="d-flex flex-wrap gap-2">
-                <a href="../TelaDashboard/index.html" class="btn btn-sm btn-outline-brand d-none" data-nav-dashboard><i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>Abrir Painel</a>
-                <button type="button" class="btn btn-sm btn-outline-brand" id="btn-export-json"><i class="bi bi-download me-1" aria-hidden="true"></i>Exportar JSON</button>
-                <label for="input-import-json" id="label-import-json" class="btn btn-sm btn-brand mb-0" style="cursor: pointer;"><i class="bi bi-upload me-1" aria-hidden="true"></i>Importar JSON</label>
+              <div class="form-action-bar">
+                <a href="../TelaDashboard/index.html" class="btn btn-outline-brand d-none" data-nav-dashboard><i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>Abrir Painel</a>
+                <button type="button" class="btn btn-outline-brand" id="btn-export-json"><i class="bi bi-download me-1" aria-hidden="true"></i>Exportar JSON</button>
+                <label for="input-import-json" id="label-import-json" class="btn btn-brand mb-0" style="cursor: pointer;"><i class="bi bi-upload me-1" aria-hidden="true"></i>Importar JSON</label>
                 <input type="file" id="input-import-json" accept="application/json,.json" class="visually-hidden">
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-reset-demo"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Restaurar demonstração</button>
+                <button type="button" class="btn btn-outline-neutral" id="btn-reset-demo"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Restaurar demonstração</button>
               </div>
             </div>
           </div>

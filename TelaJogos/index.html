@@ -32,17 +32,17 @@
             <li class="nav-item d-none" data-nav-dashboard>
               <a class="nav-link" href="../TelaDashboard/index.html">Painel</a>
             </li>
-            <li class="nav-item dropdown">
+            <li class="nav-item dropdown" data-nav-cadastros-group>
               <a class="nav-link dropdown-toggle" href="../TelaRegisterGeral/index.html" id="menuCadastros" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 Cadastros
               </a>
               <ul class="dropdown-menu" aria-labelledby="menuCadastros">
                 <li><a class="dropdown-item" href="../TelaRegisterGeral/index.html">Central de Cadastros</a></li>
                 <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterEscola/main.html">Escola</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterProfessor/index.html">Professor</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterAluno/main.html">Aluno</a></li>
+                <li><a class="dropdown-item" data-nav-entity="prefeituras" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
+                <li><a class="dropdown-item" data-nav-entity="escolas" href="../TelaRegisterEscola/main.html">Escola</a></li>
+                <li><a class="dropdown-item" data-nav-entity="professores" href="../TelaRegisterProfessor/index.html">Professor</a></li>
+                <li><a class="dropdown-item" data-nav-entity="alunos" href="../TelaRegisterAluno/main.html">Aluno</a></li>
               </ul>
             </li>
             <li class="nav-item">
@@ -50,9 +50,8 @@
             </li>
           </ul>
 
-          <div class="d-flex flex-column flex-lg-row gap-2 nav-actions">
-            <a href="../TelaLogin/main.html" class="btn btn-outline-brand">Entrar</a>
-            <a href="../TelaRegisterGeral/index.html" class="btn btn-brand">Cadastrar</a>
+          <div class="nav-actions">
+            <a href="../TelaLogin/main.html" class="btn btn-brand">Entrar</a>
           </div>
         </div>
       </div>
@@ -80,7 +79,7 @@
           <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-toggle-tts" aria-pressed="false" title="Ativar ou desativar leitura em voz alta do enunciado e feedback (speechSynthesis)">
             <span aria-hidden="true">🗣️</span> Leitura: desligada
           </button>
-          <div class="badge text-bg-light border text-dark py-2 px-3">
+          <div class="badge text-bg-light border text-dark py-2 px-3" id="game-score-pill">
             XP: <strong id="game-score">0</strong> · Combo: <strong id="game-streak">0</strong>
           </div>
         </div>
@@ -144,10 +143,16 @@
             <div class="small flex-grow-1">
               <div class="fw-bold" style="color: var(--chalk-accent);">Coruja Discalculando diz:</div>
               <div id="owl-speech-text">Olá! Escolha uma atividade ao lado e pratique no seu ritmo. Você consegue!</div>
+              <div id="owl-howto-box" class="owl-howto-box d-none mt-2"></div>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-light flex-shrink-0" id="btn-read-owl" title="Ouvir a mensagem atual em voz alta">
-              <span aria-hidden="true">🗣️</span> Ouvir
-            </button>
+            <div class="d-flex flex-column flex-sm-row gap-2 flex-shrink-0">
+              <button type="button" class="btn btn-sm btn-outline-warning text-nowrap" id="btn-how-to-do" aria-expanded="false" aria-controls="owl-howto-box" title="Ver dica de como fazer esta atividade">
+                <span aria-hidden="true">💡</span> Como fazer
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-light text-nowrap" id="btn-read-owl" title="Ouvir a mensagem atual em voz alta">
+                <span aria-hidden="true">🗣️</span> Ouvir
+              </button>
+            </div>
           </div>
         </div>
       </section>

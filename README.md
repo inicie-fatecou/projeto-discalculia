@@ -36,7 +36,7 @@ Website institucional, portal de gestão educacional e vitrine jogável do proje
   - `games.js` — Motor interativo das 7 atividades do GDD com mascote contextual, confetes, Web Audio API e salvamento automático de sessões (`gameSessions`) com resumo de evolução.
   - `dashboard.js` — Controlador do Painel de Acompanhamento (`TelaDashboard/index.html`) com KPIs, gráfico SVG/HTML de dificuldades, filtros/ordenação e impressão.
 - `assets/img/` — Ativos web otimizados (`brand/`, `ui/`, `sprites/`) documentados em [`assets/img/MANIFEST.md`](assets/img/MANIFEST.md).
-- `TelaHome/`, `TelaInicioPerfil/`, `TelaJogos/`, `TelaDashboard/`, `TelaPerfil/`, `TelaSobre/`, `TelaLogin/`, `TelaRegisterGeral/`, `TelaRegisterPrefeitura/`, `TelaRegisterEscola/`, `TelaRegisterProfessor/`, `TelaRegisterAluno/`.
+- `TelaHome/`, `TelaInicioPerfil/`, `TelaJogos/`, `TelaDashboard/`, `TelaPerfil/`, `TelaSobre/`, `TelaLogin/`, `TelaRecuperarSenha/`, `TelaRegisterGeral/`, `TelaRegisterPrefeitura/`, `TelaRegisterEscola/`, `TelaRegisterProfessor/`, `TelaRegisterAluno/`.
 
 ## Documentação Original e Sprites de Referência (`Doc/` e `imagens/`)
 - A pasta local `Doc/` (`Readme.pdf`, `Projeto site Dsicalculando.docx.pdf` e sprites originais de Piskel) permanece **fora do controle de versão** via `.gitignore` para evitar binários pesados no Git. Consulte [`assets/img/MANIFEST.md`](assets/img/MANIFEST.md) para o rastreamento completo dos ativos otimizados.

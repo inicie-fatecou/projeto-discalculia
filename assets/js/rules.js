@@ -640,34 +640,147 @@
     };
   }
 
-  function recoverPassword(email) {
-    var norm = normalizeLogin(email);
-    if (!isValidEmail(norm)) {
-      return { ok: false, error: "Informe um e-mail válido para recuperação." };
-    }
-    var account = findAccountByLoginOrEmail(norm);
-    if (!account || !account.entity) {
-      return { ok: false, error: "Nenhuma conta cadastrada com esse e-mail." };
+  function maskEmail(email) {
+    var str = String(email || "").trim();
+    var parts = str.split("@");
+    if (parts.length !== 2) return "";
+    var local = parts[0];
+    var maskedLocal = local.length <= 2 ? local[0] + "***" : local.slice(0, 2) + "***" + local.slice(-1);
+    return maskedLocal + "@" + parts[1];
+  }
+
+  function findAccountForRecovery(identifier) {
+    var raw = String(identifier || "").trim();
+    var norm = normalizeLogin(raw);
+    var digits = onlyDigits(raw);
+    if (!norm) return null;
+
+    if (norm === DEMO_ADMIN.login || norm === DEMO_ADMIN.email) {
+      return Object.assign({}, DEMO_ADMIN, { isDemoAdmin: true });
     }
 
-    var randomCode = Math.floor(1000 + Math.random() * 9000);
-    var tempPassword = "DISC-" + randomCode;
+    var entities = ["prefeituras", "escolas", "professores", "alunos"];
+    for (var i = 0; i < entities.length; i++) {
+      var ent = entities[i];
+      var items = App.storage.list(ent, { includeInactive: true });
+      for (var j = 0; j < items.length; j++) {
+        var item = items[j];
+        var matchLogin = item.login && normalizeLogin(item.login) === norm;
+        var matchEmail =
+          (item.email && normalizeLogin(item.email) === norm) ||
+          (item.emailResponsavel && normalizeLogin(item.emailResponsavel) === norm);
+        var matchMat = item.matricula && normalizeLogin(item.matricula) === norm;
+        var matchCnpj = digits.length === 14 && item.cnpj && onlyDigits(item.cnpj) === digits;
+        if (matchLogin || matchEmail || matchMat || matchCnpj) {
+          return {
+            id: item.id,
+            nome: item.nome,
+            login: item.login || normalizeLogin(item.matricula),
+            email: item.email || item.emailResponsavel || "",
+            perfil: item.perfil || ent.slice(0, -1),
+            entity: ent,
+            ativo: item.ativo !== false
+          };
+        }
+      }
+    }
+    return null;
+  }
+
+  function recoverPassword(identifier) {
+    var raw = String(identifier || "").trim();
+    if (raw.length < 3) {
+      return { ok: false, error: "Informe um login, CNPJ, e-mail ou matrícula válido." };
+    }
+
+    var account = findAccountForRecovery(raw);
+    if (!account) {
+      return {
+        ok: false,
+        error: "Nenhuma conta foi localizada com o identificador informado no banco local."
+      };
+    }
+
+    if (account.isDemoAdmin || !account.entity) {
+      return {
+        ok: false,
+        error: "A conta Administrador de demonstração é fixa em memória e não utiliza recuperação local de senha."
+      };
+    }
+
+    if (account.ativo === false) {
+      return {
+        ok: false,
+        error: "Esta conta encontra-se inativa. Contate a secretaria municipal ou a direção escolar para reativação."
+      };
+    }
+
+    var protocol = "REC-" + Math.floor(100000 + Math.random() * 900000);
+    var expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
     App.storage.update(account.entity, account.id, {
-      senha: tempPassword,
-      mustChangePassword: account.perfil === "prefeitura"
+      recoveryProtocol: protocol,
+      recoveryExpiresAt: expiresAt
+    });
+
+    var contactMask = maskEmail(account.email) || "contato institucional vinculado";
+    var guidance =
+      account.perfil === "aluno"
+        ? "Como se trata de conta de Aluno, você pode definir uma nova senha abaixo usando o código de protocolo ou solicitar apoio ao professor responsável."
+        : "Solicitação registrada localmente (simulação RF01/RF03/RF05/RF07). Por segurança, nenhuma senha atual é exibida em texto puro — use o protocolo abaixo para cadastrar uma nova senha.";
+
+    return {
+      ok: true,
+      protocol: protocol,
+      entity: account.entity,
+      accountId: account.id,
+      perfil: account.perfil,
+      maskedContact: contactMask,
+      message:
+        "Conta localizada (" +
+        account.perfil +
+        ") para " +
+        contactMask +
+        ". Protocolo de verificação gerado: " +
+        protocol +
+        ". " +
+        guidance
+    };
+  }
+
+  function completePasswordRecovery(entity, id, protocol, newPassword, confirmPassword) {
+    if (!entity || !id) {
+      return { ok: false, error: "Solicite primeiro a verificação da conta antes de redefinir a senha." };
+    }
+    var record = App.storage.getById(entity, id);
+    if (!record) {
+      return { ok: false, error: "Conta não encontrada para redefinição." };
+    }
+    var expected = String(record.recoveryProtocol || "").trim().toUpperCase();
+    var typed = String(protocol || "").trim().toUpperCase();
+    if (!expected || typed !== expected) {
+      return { ok: false, error: "Código de protocolo inválido. Confira o código gerado na etapa anterior." };
+    }
+    if (record.recoveryExpiresAt && Date.now() > Date.parse(record.recoveryExpiresAt)) {
+      return { ok: false, error: "O código de protocolo expirou. Solicite uma nova verificação." };
+    }
+    if (!newPassword || String(newPassword).length < 6) {
+      return { ok: false, error: "A nova senha deve ter no mínimo 6 caracteres." };
+    }
+    if (String(newPassword) !== String(confirmPassword)) {
+      return { ok: false, error: "A confirmação da nova senha não confere." };
+    }
+
+    App.storage.update(entity, id, {
+      senha: String(newPassword),
+      mustChangePassword: false,
+      recoveryProtocol: null,
+      recoveryExpiresAt: null
     });
 
     return {
       ok: true,
-      tempPassword: tempPassword,
-      login: account.login,
-      message:
-        "Recuperação simulada (RF01): nova senha temporária gerada para " +
-        account.email +
-        " — Login: " +
-        account.login +
-        " | Senha temporária: " +
-        tempPassword
+      message: "Senha redefinida com sucesso! Você já pode retornar à tela de Login e entrar com a nova senha."
     };
   }
 
@@ -1265,6 +1378,7 @@
     authenticate: authenticate,
     changePassword: changePassword,
     recoverPassword: recoverPassword,
+    completePasswordRecovery: completePasswordRecovery,
     verifyActionPassword: verifyActionPassword,
     savePrefeitura: savePrefeitura,
     saveEscola: saveEscola,

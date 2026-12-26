@@ -32,17 +32,17 @@
             <li class="nav-item d-none" data-nav-dashboard>
               <a class="nav-link" href="../TelaDashboard/index.html">Painel</a>
             </li>
-            <li class="nav-item dropdown">
+            <li class="nav-item dropdown" data-nav-cadastros-group>
               <a class="nav-link dropdown-toggle" href="../TelaRegisterGeral/index.html" id="menuCadastros" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 Cadastros
               </a>
               <ul class="dropdown-menu" aria-labelledby="menuCadastros">
                 <li><a class="dropdown-item" href="../TelaRegisterGeral/index.html">Central de Cadastros</a></li>
                 <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterEscola/main.html">Escola</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterProfessor/index.html">Professor</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterAluno/main.html">Aluno</a></li>
+                <li><a class="dropdown-item" data-nav-entity="prefeituras" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
+                <li><a class="dropdown-item" data-nav-entity="escolas" href="../TelaRegisterEscola/main.html">Escola</a></li>
+                <li><a class="dropdown-item" data-nav-entity="professores" href="../TelaRegisterProfessor/index.html">Professor</a></li>
+                <li><a class="dropdown-item" data-nav-entity="alunos" href="../TelaRegisterAluno/main.html">Aluno</a></li>
               </ul>
             </li>
             <li class="nav-item">
@@ -50,9 +50,8 @@
             </li>
           </ul>
 
-          <div class="d-flex flex-column flex-lg-row gap-2 nav-actions">
-            <a href="../TelaLogin/main.html" class="btn btn-outline-brand">Entrar</a>
-            <a href="../TelaRegisterGeral/index.html" class="btn btn-brand">Cadastrar</a>
+          <div class="nav-actions">
+            <a href="../TelaLogin/main.html" class="btn btn-brand">Entrar</a>
           </div>
         </div>
       </div>
@@ -61,7 +60,7 @@
 
   <main id="conteudo-principal">
     <!-- Hero Lousa Escolar -->
-    <section class="board-wrapper" aria-labelledby="hero-heading">
+    <section class="board-wrapper reveal-in" aria-labelledby="hero-heading">
       <div class="board-stage">
         <span class="board-chalk-deco board-chalk-deco--tl" aria-hidden="true">2 + 2 = 4</span>
         <span class="board-chalk-deco board-chalk-deco--tr" aria-hidden="true">5 × 2<br>= 10</span>
@@ -79,7 +78,7 @@
             </p>
             <div class="d-flex flex-wrap gap-2 justify-content-center justify-content-lg-start">
               <a href="../TelaJogos/index.html" class="btn btn-light fw-bold px-4 py-2 text-success">Jogar Agora</a>
-              <a href="../TelaRegisterGeral/index.html" class="btn btn-outline-light fw-semibold px-4 py-2">Acessar Cadastros</a>
+              <a href="../TelaLogin/main.html" class="btn btn-outline-light fw-semibold px-4 py-2">Entrar</a>
             </div>
           </div>
           <div class="col-lg-4 text-center">
@@ -90,24 +89,24 @@
       </div>
     </section>
 
-    <!-- Faixa numérica pixel art -->
-    <section class="container mb-5" aria-label="Números ilustrados do jogo">
+    <!-- Faixa numérica pixel art (0 a 9 — assets/img/numbers/) -->
+    <section class="container mb-5 reveal-in reveal-delay-1" aria-label="Números ilustrados do jogo">
       <div class="number-strip">
-        <img src="../assets/img/sprites/numero-0.png" alt="Número 0 em pixel art" class="pixel-art">
-        <img src="../assets/img/sprites/numero-1.png" alt="Número 1 em pixel art" class="pixel-art">
-        <img src="../assets/img/sprites/numero-2.png" alt="Número 2 em pixel art" class="pixel-art">
-        <img src="../assets/img/sprites/numero-3.png" alt="Número 3 em pixel art" class="pixel-art">
-        <img src="../assets/img/sprites/numero-4.png" alt="Número 4 em pixel art" class="pixel-art">
-        <img src="../assets/img/sprites/numero-5.png" alt="Número 5 em pixel art" class="pixel-art">
-        <img src="../assets/img/sprites/numero-6.png" alt="Número 6 em pixel art" class="pixel-art">
-        <img src="../assets/img/sprites/numero-7.png" alt="Número 7 em pixel art" class="pixel-art">
-        <img src="../assets/img/sprites/numero-8.png" alt="Número 8 em pixel art" class="pixel-art">
-        <img src="../assets/img/sprites/numero-9.png" alt="Número 9 em pixel art" class="pixel-art">
+        <img src="../assets/img/numbers/numero-0.png" alt="Número 0 em pixel art" class="pixel-art number-strip-img" width="56" height="56" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'number-strip-fallback',textContent:'0'}))">
+        <img src="../assets/img/numbers/numero-1.png" alt="Número 1 em pixel art" class="pixel-art number-strip-img" width="56" height="56" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'number-strip-fallback',textContent:'1'}))">
+        <img src="../assets/img/numbers/numero-2.png" alt="Número 2 em pixel art" class="pixel-art number-strip-img" width="56" height="56" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'number-strip-fallback',textContent:'2'}))">
+        <img src="../assets/img/numbers/numero-3.png" alt="Número 3 em pixel art" class="pixel-art number-strip-img" width="56" height="56" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'number-strip-fallback',textContent:'3'}))">
+        <img src="../assets/img/numbers/numero-4.png" alt="Número 4 em pixel art" class="pixel-art number-strip-img" width="56" height="56" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'number-strip-fallback',textContent:'4'}))">
+        <img src="../assets/img/numbers/numero-5.png" alt="Número 5 em pixel art" class="pixel-art number-strip-img" width="56" height="56" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'number-strip-fallback',textContent:'5'}))">
+        <img src="../assets/img/numbers/numero-6.png" alt="Número 6 em pixel art" class="pixel-art number-strip-img" width="56" height="56" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'number-strip-fallback',textContent:'6'}))">
+        <img src="../assets/img/numbers/numero-7.png" alt="Número 7 em pixel art" class="pixel-art number-strip-img" width="56" height="56" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'number-strip-fallback',textContent:'7'}))">
+        <img src="../assets/img/numbers/numero-8.png" alt="Número 8 em pixel art" class="pixel-art number-strip-img" width="56" height="56" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'number-strip-fallback',textContent:'8'}))">
+        <img src="../assets/img/numbers/numero-9.png" alt="Número 9 em pixel art" class="pixel-art number-strip-img" width="56" height="56" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'number-strip-fallback',textContent:'9'}))">
       </div>
     </section>
 
     <!-- Seção O que oferecemos -->
-    <section class="container mb-5" aria-labelledby="titulo-proposta">
+    <section class="container mb-5 reveal-in reveal-delay-2" aria-labelledby="titulo-proposta">
       <div class="section-surface">
         <div class="row align-items-center g-4">
           <div class="col-lg-5 text-center">

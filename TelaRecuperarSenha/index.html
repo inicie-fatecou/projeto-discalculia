@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recuperar Senha — Discalculando</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../assets/css/theme.css">
+</head>
+<body data-page="recuperar-senha">
+  <a class="skip-link" href="#conteudo-principal">Pular para a recuperação de acesso</a>
+
+  <header>
+    <nav class="navbar navbar-expand-lg site-navbar sticky-top" aria-label="Navegação principal">
+      <div class="container">
+        <a class="navbar-brand" href="../TelaHome/index.html">
+          <img src="../assets/img/brand/coruja-cabecalho.png" alt="Logo Coruja Discalculando" class="brand-badge-sprite pixel-art">
+          <span>Discalculando</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarPrincipal" aria-controls="navbarPrincipal" aria-expanded="false" aria-label="Alternar menu de navegação">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarPrincipal">
+          <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-1">
+            <li class="nav-item">
+              <a class="nav-link" href="../TelaHome/index.html">Início</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../TelaJogos/index.html">Jogos</a>
+            </li>
+            <li class="nav-item d-none" data-nav-dashboard>
+              <a class="nav-link" href="../TelaDashboard/index.html">Painel</a>
+            </li>
+            <li class="nav-item dropdown" data-nav-cadastros-group>
+              <a class="nav-link dropdown-toggle" href="../TelaRegisterGeral/index.html" id="menuCadastros" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                Cadastros
+              </a>
+              <ul class="dropdown-menu" aria-labelledby="menuCadastros">
+                <li><a class="dropdown-item" href="../TelaRegisterGeral/index.html">Central de Cadastros</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" data-nav-entity="prefeituras" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
+                <li><a class="dropdown-item" data-nav-entity="escolas" href="../TelaRegisterEscola/main.html">Escola</a></li>
+                <li><a class="dropdown-item" data-nav-entity="professores" href="../TelaRegisterProfessor/index.html">Professor</a></li>
+                <li><a class="dropdown-item" data-nav-entity="alunos" href="../TelaRegisterAluno/main.html">Aluno</a></li>
+              </ul>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../TelaSobre/index.html">Sobre</a>
+            </li>
+          </ul>
+
+          <div class="nav-actions">
+            <a href="../TelaLogin/main.html" class="btn btn-brand">Entrar</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="conteudo-principal" class="board-wrapper">
+    <section class="board-stage board-stage--centered" aria-labelledby="titulo-recuperar">
+      <span class="board-chalk-deco board-chalk-deco--tl" aria-hidden="true">RF01</span>
+      <span class="board-chalk-deco board-chalk-deco--tr" aria-hidden="true">3 + 5</span>
+      <span class="board-chalk-deco board-chalk-deco--bl" aria-hidden="true">8 ÷ 2</span>
+      <span class="board-chalk-deco board-chalk-deco--br" aria-hidden="true">4</span>
+
+      <div class="board-card board-card--sm">
+        <div class="text-center mb-3 pb-3 border-bottom">
+          <img src="../assets/img/sprites/coruja-anotando.png" alt="Coruja mascote auxiliando na recuperação de acesso" class="scene-sprite scene-sprite--header pixel-art mb-2">
+          <h1 id="titulo-recuperar" class="board-card-title">Recuperar Acesso</h1>
+          <p class="board-card-subtitle mb-0">
+            Informe seu login, CNPJ, e-mail institucional ou matrícula para localizar sua conta no portal (RF01 / RF03 / RF05 / RF07).
+          </p>
+        </div>
+
+        <div id="recuperar-feedback" class="d-none" role="status" aria-live="polite"></div>
+
+        <form id="form-recuperar-conta" novalidate>
+          <div class="mb-3">
+            <label for="recuperar-identificador" class="form-label">Login, CNPJ, E-mail ou Matrícula <span class="required-mark">*</span></label>
+            <input type="text" class="form-control" id="recuperar-identificador" name="identificador" placeholder="Ex.: pref.ourinhos, 01.234.567/0001-89 ou RA-2024001" autocomplete="username" required>
+            <div class="form-hint mt-1">Por segurança, nenhuma senha cadastrada é exibida em texto puro.</div>
+          </div>
+
+          <div class="form-action-bar">
+            <button type="submit" class="btn btn-brand flex-grow-1"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Verificar Conta</button>
+            <a href="../TelaLogin/main.html" class="btn btn-outline-neutral"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Voltar ao Login</a>
+          </div>
+        </form>
+
+        <!-- Etapa 2: Redefinição opcional via código de protocolo simulado -->
+        <div id="recuperar-etapa-redefinir" class="d-none mt-4 pt-3 border-top">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+            <h2 class="h6 fw-bold mb-0" style="color: var(--board-bg-deep);"><i class="bi bi-key me-1" aria-hidden="true"></i>Definir Nova Senha</h2>
+            <span class="badge text-bg-success" id="recuperar-protocolo-codigo">REC-000000</span>
+          </div>
+          <p class="small text-muted mb-3">
+            Confirme o código de protocolo acima e cadastre uma nova senha (mínimo 6 caracteres).
+          </p>
+
+          <div id="redefinir-feedback" class="d-none" role="status" aria-live="polite"></div>
+
+          <form id="form-redefinir-senha" novalidate>
+            <div class="mb-2">
+              <label for="redefinir-protocolo" class="form-label">Código de Protocolo <span class="required-mark">*</span></label>
+              <input type="text" class="form-control" id="redefinir-protocolo" name="protocolo" placeholder="REC-000000" required>
+            </div>
+            <div class="mb-2">
+              <label for="redefinir-nova-senha" class="form-label">Nova Senha <span class="required-mark">*</span></label>
+              <div class="input-group password-field-group">
+                <input type="password" class="form-control" id="redefinir-nova-senha" name="nova_senha" minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" required>
+                <button type="button" class="btn btn-password-toggle" data-toggle-password="redefinir-nova-senha" aria-pressed="false" aria-label="Mostrar nova senha" title="Mostrar senha">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label for="redefinir-confirma-senha" class="form-label">Confirmar Nova Senha <span class="required-mark">*</span></label>
+              <div class="input-group password-field-group">
+                <input type="password" class="form-control" id="redefinir-confirma-senha" name="confirma_senha" minlength="6" autocomplete="new-password" required>
+                <button type="button" class="btn btn-password-toggle" data-toggle-password="redefinir-confirma-senha" aria-pressed="false" aria-label="Mostrar confirmação da senha" title="Mostrar senha">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+            <div class="form-action-bar">
+              <button type="submit" class="btn btn-brand flex-grow-1"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Salvar Nova Senha</button>
+              <a href="../TelaLogin/main.html" class="btn btn-outline-brand">Ir para Login</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer py-4">
+    <div class="container">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-6 small">
+          <strong>Discalculando</strong> — FATEC Ourinhos-SP · PPGMiT UNESP Bauru · SME Ourinhos-SP
+        </div>
+        <div class="col-md-6 text-md-end small">
+          <a href="../TelaHome/index.html" class="me-3">Início</a>
+          <a href="../TelaJogos/index.html" class="me-3">Jogos</a>
+          <a href="../TelaSobre/index.html" class="me-3">Sobre</a>
+          <a href="../TelaLogin/main.html">Entrar</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/storage.js" defer></script>
+  <script src="../assets/js/rules.js" defer></script>
+  <script src="../assets/js/forms.js" defer></script>
+</body>
+</html>

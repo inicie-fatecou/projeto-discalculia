@@ -33,17 +33,17 @@
             <li class="nav-item d-none" data-nav-dashboard>
               <a class="nav-link active" aria-current="page" href="./index.html">Painel</a>
             </li>
-            <li class="nav-item dropdown">
+            <li class="nav-item dropdown" data-nav-cadastros-group>
               <a class="nav-link dropdown-toggle" href="../TelaRegisterGeral/index.html" id="menuCadastros" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 Cadastros
               </a>
               <ul class="dropdown-menu" aria-labelledby="menuCadastros">
                 <li><a class="dropdown-item" href="../TelaRegisterGeral/index.html">Central de Cadastros</a></li>
                 <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterEscola/main.html">Escola</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterProfessor/index.html">Professor</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterAluno/main.html">Aluno</a></li>
+                <li><a class="dropdown-item" data-nav-entity="prefeituras" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
+                <li><a class="dropdown-item" data-nav-entity="escolas" href="../TelaRegisterEscola/main.html">Escola</a></li>
+                <li><a class="dropdown-item" data-nav-entity="professores" href="../TelaRegisterProfessor/index.html">Professor</a></li>
+                <li><a class="dropdown-item" data-nav-entity="alunos" href="../TelaRegisterAluno/main.html">Aluno</a></li>
               </ul>
             </li>
             <li class="nav-item">
@@ -51,9 +51,8 @@
             </li>
           </ul>
 
-          <div class="d-flex flex-column flex-lg-row gap-2 nav-actions">
-            <a href="../TelaLogin/main.html" class="btn btn-outline-brand">Entrar</a>
-            <a href="../TelaRegisterGeral/index.html" class="btn btn-brand">Cadastrar</a>
+          <div class="nav-actions">
+            <a href="../TelaLogin/main.html" class="btn btn-brand">Entrar</a>
           </div>
         </div>
       </div>
@@ -131,7 +130,13 @@
             <div id="dash-quadro1-canvas-wrap" class="chart-canvas-wrap d-none">
               <canvas id="dash-quadro1-canvas" role="img" aria-label="Gráfico das dificuldades mais recorrentes do Quadro 1"></canvas>
             </div>
-            <div id="dash-quadro1-chart"></div>
+            <div id="dash-quadro1-chart">
+              <div class="skeleton-stack" aria-hidden="true">
+                <div class="skeleton-bar w-75"></div>
+                <div class="skeleton-bar w-100"></div>
+                <div class="skeleton-bar w-50"></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -144,7 +149,13 @@
             <div id="dash-turma-canvas-wrap" class="chart-canvas-wrap d-none">
               <canvas id="dash-turma-canvas" role="img" aria-label="Gráfico de taxa de acerto por turma"></canvas>
             </div>
-            <div id="dash-turma-chart"></div>
+            <div id="dash-turma-chart">
+              <div class="skeleton-stack" aria-hidden="true">
+                <div class="skeleton-bar w-100"></div>
+                <div class="skeleton-bar w-75"></div>
+                <div class="skeleton-bar w-50"></div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -187,7 +198,11 @@
                 <th class="text-end no-print">Ações</th>
               </tr>
             </thead>
-            <tbody id="dash-tbody-alunos"></tbody>
+            <tbody id="dash-tbody-alunos">
+              <tr aria-hidden="true">
+                <td colspan="7"><div class="skeleton-bar skeleton-bar--lg w-100"></div></td>
+              </tr>
+            </tbody>
           </table>
         </div>
       </section>

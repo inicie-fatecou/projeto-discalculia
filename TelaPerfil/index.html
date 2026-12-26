@@ -33,17 +33,17 @@
             <li class="nav-item d-none" data-nav-dashboard>
               <a class="nav-link" href="../TelaDashboard/index.html">Painel</a>
             </li>
-            <li class="nav-item dropdown">
+            <li class="nav-item dropdown" data-nav-cadastros-group>
               <a class="nav-link dropdown-toggle" href="../TelaRegisterGeral/index.html" id="menuCadastros" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 Cadastros
               </a>
               <ul class="dropdown-menu" aria-labelledby="menuCadastros">
                 <li><a class="dropdown-item" href="../TelaRegisterGeral/index.html">Central de Cadastros</a></li>
                 <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterEscola/main.html">Escola</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterProfessor/index.html">Professor</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterAluno/main.html">Aluno</a></li>
+                <li><a class="dropdown-item" data-nav-entity="prefeituras" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
+                <li><a class="dropdown-item" data-nav-entity="escolas" href="../TelaRegisterEscola/main.html">Escola</a></li>
+                <li><a class="dropdown-item" data-nav-entity="professores" href="../TelaRegisterProfessor/index.html">Professor</a></li>
+                <li><a class="dropdown-item" data-nav-entity="alunos" href="../TelaRegisterAluno/main.html">Aluno</a></li>
               </ul>
             </li>
             <li class="nav-item">
@@ -51,9 +51,8 @@
             </li>
           </ul>
 
-          <div class="d-flex flex-column flex-lg-row gap-2 nav-actions">
-            <a href="../TelaLogin/main.html" class="btn btn-outline-brand">Entrar</a>
-            <a href="../TelaRegisterGeral/index.html" class="btn btn-brand">Cadastrar</a>
+          <div class="nav-actions">
+            <a href="../TelaLogin/main.html" class="btn btn-brand">Entrar</a>
           </div>
         </div>
       </div>
@@ -114,15 +113,30 @@
                 <form id="form-perfil-senha" novalidate>
                   <div class="mb-2">
                     <label for="perfil-senha-atual" class="form-label">Senha Atual <span class="required-mark">*</span></label>
-                    <input type="password" class="form-control" id="perfil-senha-atual" autocomplete="current-password" required>
+                    <div class="input-group password-field-group">
+                      <input type="password" class="form-control" id="perfil-senha-atual" autocomplete="current-password" required>
+                      <button type="button" class="btn btn-password-toggle" data-toggle-password="perfil-senha-atual" aria-pressed="false" aria-label="Mostrar senha atual" title="Mostrar senha">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                      </button>
+                    </div>
                   </div>
                   <div class="mb-2">
                     <label for="perfil-nova-senha" class="form-label">Nova Senha <span class="required-mark">*</span></label>
-                    <input type="password" class="form-control" id="perfil-nova-senha" minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" required>
+                    <div class="input-group password-field-group">
+                      <input type="password" class="form-control" id="perfil-nova-senha" minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" required>
+                      <button type="button" class="btn btn-password-toggle" data-toggle-password="perfil-nova-senha" aria-pressed="false" aria-label="Mostrar nova senha" title="Mostrar senha">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                      </button>
+                    </div>
                   </div>
                   <div class="mb-3">
                     <label for="perfil-confirma-senha" class="form-label">Confirmar Nova Senha <span class="required-mark">*</span></label>
-                    <input type="password" class="form-control" id="perfil-confirma-senha" minlength="6" autocomplete="new-password" required>
+                    <div class="input-group password-field-group">
+                      <input type="password" class="form-control" id="perfil-confirma-senha" minlength="6" autocomplete="new-password" required>
+                      <button type="button" class="btn btn-password-toggle" data-toggle-password="perfil-confirma-senha" aria-pressed="false" aria-label="Mostrar confirmação da senha" title="Mostrar senha">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                      </button>
+                    </div>
                   </div>
                   <button type="submit" class="btn btn-brand w-100" id="btn-perfil-trocar-senha"><i class="bi bi-key me-1" aria-hidden="true"></i>Atualizar Senha</button>
                 </form>

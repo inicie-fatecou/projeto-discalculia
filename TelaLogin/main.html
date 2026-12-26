@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Entrar — Discalculando</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="../assets/css/theme.css">
 </head>
 <body data-page="login">
@@ -32,17 +33,17 @@
             <li class="nav-item d-none" data-nav-dashboard>
               <a class="nav-link" href="../TelaDashboard/index.html">Painel</a>
             </li>
-            <li class="nav-item dropdown">
+            <li class="nav-item dropdown" data-nav-cadastros-group>
               <a class="nav-link dropdown-toggle" href="../TelaRegisterGeral/index.html" id="menuCadastros" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 Cadastros
               </a>
               <ul class="dropdown-menu" aria-labelledby="menuCadastros">
                 <li><a class="dropdown-item" href="../TelaRegisterGeral/index.html">Central de Cadastros</a></li>
                 <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterEscola/main.html">Escola</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterProfessor/index.html">Professor</a></li>
-                <li><a class="dropdown-item" href="../TelaRegisterAluno/main.html">Aluno</a></li>
+                <li><a class="dropdown-item" data-nav-entity="prefeituras" href="../TelaRegisterPrefeitura/index.html">Prefeitura</a></li>
+                <li><a class="dropdown-item" data-nav-entity="escolas" href="../TelaRegisterEscola/main.html">Escola</a></li>
+                <li><a class="dropdown-item" data-nav-entity="professores" href="../TelaRegisterProfessor/index.html">Professor</a></li>
+                <li><a class="dropdown-item" data-nav-entity="alunos" href="../TelaRegisterAluno/main.html">Aluno</a></li>
               </ul>
             </li>
             <li class="nav-item">
@@ -50,9 +51,8 @@
             </li>
           </ul>
 
-          <div class="d-flex flex-column flex-lg-row gap-2 nav-actions">
+          <div class="nav-actions">
             <a href="./main.html" class="btn btn-brand" aria-current="page">Entrar</a>
-            <a href="../TelaRegisterGeral/index.html" class="btn btn-outline-brand">Cadastrar</a>
           </div>
         </div>
       </div>
@@ -66,7 +66,7 @@
       <span class="board-chalk-deco board-chalk-deco--bl" aria-hidden="true">5 + 7</span>
       <span class="board-chalk-deco board-chalk-deco--br" aria-hidden="true">9</span>
 
-      <div class="board-card board-card--sm">
+      <div class="board-card board-card--sm reveal-in">
         <div class="text-center mb-3">
           <div class="d-flex align-items-center justify-content-center gap-3 mb-2">
             <img src="../assets/img/sprites/coruja-anotando.png" alt="Coruja mascote anotando em caderno" class="scene-sprite scene-sprite--header pixel-art">
@@ -74,7 +74,7 @@
           </div>
           <h1 id="titulo-login" class="board-card-title">Entrar no Discalculando</h1>
           <p class="board-card-subtitle mb-0">
-            Acesse com as credenciais de Prefeitura, Escola, Professor ou Administrador.
+            Acesse com as credenciais de Prefeitura, Escola, Professor, Aluno ou Administrador.
           </p>
         </div>
 
@@ -82,13 +82,18 @@
 
         <form id="form-login" novalidate>
           <div class="mb-3">
-            <label for="login-usuario" class="form-label">Usuário ou E-mail <span class="required-mark">*</span></label>
-            <input type="text" class="form-control" id="login-usuario" name="usuario" placeholder="Digite seu usuário ou e-mail" autocomplete="username" required>
+            <label for="login-usuario" class="form-label">Usuário, Matrícula ou E-mail <span class="required-mark">*</span></label>
+            <input type="text" class="form-control" id="login-usuario" name="usuario" placeholder="Digite seu usuário, RA ou e-mail" autocomplete="username" required>
           </div>
 
           <div class="mb-3">
             <label for="login-senha" class="form-label">Senha <span class="required-mark">*</span></label>
-            <input type="password" class="form-control" id="login-senha" name="senha" placeholder="Digite sua senha" autocomplete="current-password" required>
+            <div class="input-group password-field-group">
+              <input type="password" class="form-control" id="login-senha" name="senha" placeholder="Digite sua senha" autocomplete="current-password" required>
+              <button type="button" class="btn btn-password-toggle" data-toggle-password="login-senha" aria-pressed="false" aria-label="Mostrar senha" title="Mostrar senha">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+              </button>
+            </div>
             <div class="form-hint mt-1">No primeiro acesso da Prefeitura, a troca de senha será solicitada automaticamente (RN01).</div>
           </div>
 
@@ -97,9 +102,9 @@
               <input class="form-check-input" type="checkbox" id="manter-conectado" name="manter_conectado">
               <label class="form-check-label small" for="manter-conectado">Manter usuário conectado</label>
             </div>
-            <button type="button" class="btn btn-link btn-sm p-0 text-success fw-semibold text-decoration-none" data-bs-toggle="modal" data-bs-target="#modalRecuperarSenha">
-              Esqueci a senha
-            </button>
+            <a href="../TelaRecuperarSenha/index.html" class="small text-success fw-semibold text-decoration-none">
+              Esqueci minha senha
+            </a>
           </div>
 
           <div class="d-grid gap-2">
@@ -115,68 +120,64 @@
           <form id="form-rn01-senha" novalidate>
             <div class="mb-2">
               <label for="rn01-nova-senha" class="form-label">Nova Senha <span class="required-mark">*</span></label>
-              <input type="password" class="form-control" id="rn01-nova-senha" minlength="6" placeholder="Mínimo 6 caracteres (diferente da provisória)" required>
+              <div class="input-group password-field-group">
+                <input type="password" class="form-control" id="rn01-nova-senha" minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres (diferente da provisória)" required>
+                <button type="button" class="btn btn-password-toggle" data-toggle-password="rn01-nova-senha" aria-pressed="false" aria-label="Mostrar nova senha" title="Mostrar senha">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
+              </div>
             </div>
             <div class="mb-3">
               <label for="rn01-confirma-senha" class="form-label">Confirmar Nova Senha <span class="required-mark">*</span></label>
-              <input type="password" class="form-control" id="rn01-confirma-senha" minlength="6" placeholder="Repita a nova senha" required>
+              <div class="input-group password-field-group">
+                <input type="password" class="form-control" id="rn01-confirma-senha" minlength="6" autocomplete="new-password" placeholder="Repita a nova senha" required>
+                <button type="button" class="btn btn-password-toggle" data-toggle-password="rn01-confirma-senha" aria-pressed="false" aria-label="Mostrar confirmação da senha" title="Mostrar senha">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
+              </div>
             </div>
             <button type="submit" class="btn btn-brand w-100">Salvar Nova Senha e Entrar</button>
           </form>
         </div>
 
-        <!-- Contas demo para avaliação local -->
+        <!-- Contas demo em grade compacta para avaliação local -->
         <details class="mt-4 pt-3 border-top">
-          <summary class="small fw-semibold text-muted" style="cursor: pointer;">Contas de demonstração (RN01–RN08)</summary>
-          <div class="mt-2 d-grid gap-1">
-            <button type="button" class="btn btn-sm btn-outline-secondary text-start" data-demo-login="pref.ourinhos" data-demo-pass="ourinhos2024">
-              <strong>Prefeitura (1º acesso / RN01):</strong> <code>pref.ourinhos</code> / <code>ourinhos2024</code>
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-secondary text-start" data-demo-login="esc.adelaide" data-demo-pass="escola123">
-              <strong>Escola:</strong> <code>esc.adelaide</code> / <code>escola123</code>
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-secondary text-start" data-demo-login="prof.anapaula" data-demo-pass="prof123">
-              <strong>Professor:</strong> <code>prof.anapaula</code> / <code>prof123</code>
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-secondary text-start" data-demo-login="ra-2024001" data-demo-pass="aluno123">
-              <strong>Aluno (acesso a Jogos):</strong> <code>ra-2024001</code> / <code>aluno123</code>
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-secondary text-start" data-demo-login="admin" data-demo-pass="admin123">
-              <strong>Admin demo:</strong> <code>admin</code> / <code>admin123</code>
-            </button>
+          <summary class="small fw-semibold text-muted" style="cursor: pointer;">Contas de demonstração (clique para preencher)</summary>
+          <div class="row g-2 mt-2 demo-login-grid">
+            <div class="col-sm-6">
+              <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-demo-login="pref.ourinhos" data-demo-pass="ourinhos2024">
+                <strong class="d-block">Prefeitura (RN01)</strong>
+                <code>pref.ourinhos</code>
+              </button>
+            </div>
+            <div class="col-sm-6">
+              <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-demo-login="esc.adelaide" data-demo-pass="escola123">
+                <strong class="d-block">Escola</strong>
+                <code>esc.adelaide</code>
+              </button>
+            </div>
+            <div class="col-sm-6">
+              <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-demo-login="prof.anapaula" data-demo-pass="prof123">
+                <strong class="d-block">Professor (N:N)</strong>
+                <code>prof.anapaula</code>
+              </button>
+            </div>
+            <div class="col-sm-6">
+              <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-demo-login="ra-2024001" data-demo-pass="aluno123">
+                <strong class="d-block">Aluno (Jogos)</strong>
+                <code>ra-2024001</code>
+              </button>
+            </div>
+            <div class="col-12">
+              <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-demo-login="admin" data-demo-pass="admin123">
+                <strong>Administrador demo:</strong> <code>admin</code> / <code>admin123</code>
+              </button>
+            </div>
           </div>
         </details>
       </div>
     </section>
   </main>
-
-  <!-- Modal de recuperação de senha (RF01 — simulado localmente) -->
-  <div class="modal fade" id="modalRecuperarSenha" tabindex="-1" aria-labelledby="modalRecuperarSenhaLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2 class="modal-title h5 fw-bold" id="modalRecuperarSenhaLabel">Recuperação de Senha (RF01)</h2>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
-        </div>
-        <form id="form-recuperar-senha" novalidate>
-          <div class="modal-body">
-            <p class="small text-muted mb-3">
-              Informe o e-mail cadastrado para gerar uma nova senha temporária de recuperação.
-            </p>
-            <div id="recuperacao-feedback" class="d-none" role="status" aria-live="polite"></div>
-            <div class="mb-0">
-              <label for="recuperacao-email" class="form-label">E-mail cadastrado <span class="required-mark">*</span></label>
-              <input type="email" class="form-control" id="recuperacao-email" name="email_recuperacao" placeholder="Ex.: educacao@ourinhos.sp.gov.br" required>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
-            <button type="submit" class="btn btn-brand">Gerar Nova Senha</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
 
   <footer class="site-footer py-4">
     <div class="container">

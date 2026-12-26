@@ -43,5 +43,31 @@ Todos os sprites da Etapa 1 e Etapa 3 seguem direção visual unificada em **Pix
 | `sprites/escola.png` | Redesign Pixel Art fachada escolar 4:3 | PNG RGB · 640×480 | Seção "O que o Discalculando oferece" em `TelaHome` |
 | `sprites/livro-verde.png`, `livro-azul.png`, `livro-roxo.png`, `livro-vinho.png` | Pacote Pixel Art isométrico 4 livros | PNG RGBA · 160×160 | Cards de cadastros, cursos (`TelaSobre`) e menu de `TelaJogos` |
 | `sprites/lousa-destaque.png`, `lousa-titulo.png`, `mascote.gif`, `balao-fala.png`, `livro-escuro.png`, `livro-vermelho.png` | Originais otimizados da Etapa 1 (`Doc/...`) | PNG / GIF | Hero da Home, entrada `index.html` e referências |
-| `sprites/numero-0.png` .. `numero-9.png` | `Doc/.../Numero 0..9.png` *(otimizados)* | PNG RGBA · até 128 px | Faixa numérica na Home e atividades de `TelaJogos` |
+| `sprites/numero-0.png` .. `numero-9.png` | `Doc/.../Numero 0..9.png` *(otimizados)* | PNG RGBA · até 128 px | Acervo Etapa 1 preservado intacto |
 | `sprites/operador-soma.png`, `operador-subtracao.png`, `operador-multiplicacao.png`, `operador-divisao.png`, `botao-voltar.png`, `botao-avancar.png` | `Doc/.../Sprite *.png` e `botao *.png` | PNG RGBA | Controles de navegação e operadores em `TelaJogos` |
+
+## 5. Sprites Numéricos Temáticos — Etapa 6 (`assets/img/numbers/`)
+
+Normalizados a partir de `Doc/Sprites imagens/3_Sprites imagens/renomeados/` (`2048×2048` → `256×256` PNG RGBA com limpeza de alfa residual, recorte justo, centralização uniforme e `NearestNeighbor`), preservando todos os originais em `Doc/` e `assets/img/sprites/`.
+
+| Destino (`assets/img/...`) | Origem preservada (`Doc/Sprites imagens/3_Sprites imagens/renomeados/`) | Formato / Dimensões | Tamanho | Uso no site |
+|---|---|---|---|---|
+| `numbers/numero-0.png` | `numero- 0.png` | PNG RGBA · 256×256 | 61,7 KB | Faixa numérica em `TelaHome` e atividades em `TelaJogos` |
+| `numbers/numero-1.png` | `numero 1.png` | PNG RGBA · 256×256 | 24,7 KB | Faixa numérica em `TelaHome` e atividades em `TelaJogos` |
+| `numbers/numero-2.png` | `numero 2.png` | PNG RGBA · 256×256 | 46,0 KB | Faixa numérica em `TelaHome` e atividades em `TelaJogos` |
+| `numbers/numero-3.png` | `numero 3.png` | PNG RGBA · 256×256 | 33,2 KB | Faixa numérica em `TelaHome` e atividades em `TelaJogos` |
+| `numbers/numero-4.png` | `numero 4.png` | PNG RGBA · 256×256 | 37,2 KB | Faixa numérica em `TelaHome` e atividades em `TelaJogos` |
+| `numbers/numero-5.png` | `numero 5.png` | PNG RGBA · 256×256 | 37,2 KB | Faixa numérica em `TelaHome` e atividades em `TelaJogos` |
+| `numbers/numero-6.png` | `numero 6.png` | PNG RGBA · 256×256 | 59,7 KB | Faixa numérica em `TelaHome` e atividades em `TelaJogos` |
+| `numbers/numero-7.png` | `numero 7.png` | PNG RGBA · 256×256 | 51,4 KB | Faixa numérica em `TelaHome` e atividades em `TelaJogos` |
+| `numbers/numero-8.png` | `numero 8.png` | PNG RGBA · 256×256 | 67,4 KB | Faixa numérica em `TelaHome` e atividades em `TelaJogos` |
+| `numbers/numero-9.png` | `numero - 9.png` | PNG RGBA · 256×256 | 24,4 KB | Faixa numérica em `TelaHome` e atividades em `TelaJogos` |
+| `numbers/numero 0 - normal.jpeg` .. `numero 9 - normal.jpeg` | Acervo numérico limpo (inclui `numero 2- normal.jpeg`, `numero 5- normal.jpeg`, `numero 6- normal.jpeg`) | JPEG | ~600 KB – 1,0 MB | Operações aritméticas (`+`, `−`, `×`, `÷`) na lousa e botões de resposta em `TelaJogos` |
+
+## 6. GIFs Animados da Coruja (`assets/img/gifs/`)
+
+| Destino (`assets/img/...`) | Formato | Tamanho | Uso previsto / acervo |
+|---|---|---|---|
+| `gifs/coruja batendo palma.gif` | GIF animado | 1,45 MB | Acervo animado de celebração da Coruja mascote |
+| `gifs/coruja com ideia.gif` | GIF animado | 1,37 MB | Acervo animado de dica / "Como fazer" da Coruja mascote |
+| `gifs/coruja fazendoo joia.gif` | GIF animado | 2,21 MB | Acervo animado de aprovação / positivo da Coruja mascote |
