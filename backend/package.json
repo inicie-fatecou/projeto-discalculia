@@ -1,0 +1,25 @@
+{
+  "name": "discalculando-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "API REST em Node.js + Express + PostgreSQL para o portal educacional Discalculando (FATEC Ourinhos-SP / PPGMiT UNESP Bauru / SME Ourinhos-SP).",
+  "license": "CC-BY-NC-SA-4.0",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "check": "node -e \"const fs=require('fs'),path=require('path'),cp=require('child_process');function walk(d){return fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):e.name.endsWith('.js')?[path.join(d,e.name)]:[])}for(const f of walk('src')){cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'});console.log('OK:',f)}\""
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.12.0"
+  }
+}

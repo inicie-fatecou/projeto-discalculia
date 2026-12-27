@@ -18,12 +18,16 @@ Desktop.ini
 .env
 .env.*
 !.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
 
 # Documentação binária original mantida localmente (ver README.md)
 Doc/
 
 # Dependências e builds (preparação para etapas futuras)
 node_modules/
+backend/node_modules/
 dist/
 build/
 .cache/
