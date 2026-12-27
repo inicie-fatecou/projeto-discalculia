@@ -59,13 +59,16 @@ Copy-Item .env.example .env
 ```
 Edite `backend/.env` ajustando `DATABASE_URL`, `JWT_SECRET` (chave forte com 32+ caracteres) e `CORS_ORIGIN` (ex.: porta do Go Live `http://127.0.0.1:5500` ou `http://localhost:8000`).
 
-### 3. Criar o banco e executar `schema.sql` e `seed.sql`
+### 3. Criar o banco e executar `schema.sql`, `seed.sql` e hashes bcrypt de desenvolvimento
 ```powershell
 # Exemplo com psql local (crie o banco discalculando_db antes)
 psql "$env:DATABASE_URL" -f db/schema.sql
 psql "$env:DATABASE_URL" -f db/seed.sql
+
+# Aplica hashes bcrypt reais nas 7 contas demo locais (recusa rodar em NODE_ENV=production)
+node db/update-seed-passwords.js
 ```
-*(Em `seed.sql`, os `password_hash` são placeholders ilustrativos de desenvolvimento; gere hashes reais com `bcryptjs` ao implementar os repositórios SQL.)*
+> **Credencial padrão de desenvolvimento local (NUNCA usar em produção):** o script `db/update-seed-passwords.js` define a senha `Discalculando@2026` (ou o valor de `SEED_DEV_PASSWORD`) com `bcryptjs` para as 7 contas fictícias (`admin`, `pref.ourinhos`, `pref.saltogrande`, `esc.adelaide`, `prof.anapaula`, `ra-2024001`, `ra-2024002`). A conta `pref.ourinhos` inicia com `must_change_password = TRUE` para validação da regra `RN01`.
 
 ### 4. Instalar dependências e iniciar o servidor
 ```powershell

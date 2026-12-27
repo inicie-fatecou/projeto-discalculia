@@ -139,12 +139,15 @@ CREATE TABLE IF NOT EXISTS usuarios (
   estado                  CHAR(2)        DEFAULT 'SP',
   dificuldades_quadro1    JSONB          NOT NULL DEFAULT '[]'::jsonb, -- Quadro 1 (Vieira, 2004)
   observacoes_pedagogicas TEXT,
+  ultimo_login_em         TIMESTAMPTZ,
   ativo                   BOOLEAN        NOT NULL DEFAULT TRUE,
   created_at              TIMESTAMPTZ    NOT NULL DEFAULT NOW(),
   updated_at              TIMESTAMPTZ    NOT NULL DEFAULT NOW(),
   CONSTRAINT uq_usuarios_perfil_matricula UNIQUE (perfil, matricula),
   CONSTRAINT chk_dificuldades_array CHECK (jsonb_typeof(dificuldades_quadro1) = 'array')
 );
+
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS ultimo_login_em TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS idx_usuarios_perfil ON usuarios (perfil);
 CREATE INDEX IF NOT EXISTS idx_usuarios_prefeitura ON usuarios (prefeitura_id);
