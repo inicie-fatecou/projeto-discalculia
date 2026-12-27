@@ -22,7 +22,7 @@ Todos os sprites da Etapa 1 e Etapa 3 seguem direção visual unificada em **Pix
 
 | Destino (`assets/img/...`) | Origem preservada (`Doc/Sprites imagens/3_Sprites imagens/`) | Formato / Dimensões | Tamanho | Uso no site |
 |---|---|---|---|---|
-| `sprites/coruja-joinha.png` | `Gemini_Generated_Image (9).jpeg` *(RGBA sem fundo branco)* | PNG RGBA · 288×288 | 80,7 KB | Destaque principal (Hero) em `TelaHome/index.html` |
+| `sprites/coruja-joinha.png` | `Gemini_Generated_Image (9).jpeg` *(RGBA sem fundo branco)* | PNG RGBA · 288×288 | 80,7 KB | Fallback estático e versão `prefers-reduced-motion` no Hero de `TelaHome/index.html` e reação de acerto em `TelaJogos` |
 | `sprites/coruja-trofeu.png` | `Gemini_Generated_Image (10).jpeg` *(auditado: válido, coruja com troféu)* | PNG RGBA · 288×288 | 91,5 KB | Celebração de rodada concluída / marco de combo em `TelaJogos` |
 | `sprites/coruja-aprovado.png` | `Gemini_Generated_Image (3).jpeg` *(RGBA sem fundo branco)* | PNG RGBA · 288×288 | 79,9 KB | Reação temporária de acerto em `TelaJogos` |
 | `sprites/coruja-anotando.png` | `Gemini_Generated_Image (4).jpeg` *(RGBA sem fundo branco)* | PNG RGBA · 288×288 | 88,2 KB | Apoio visual em `TelaLogin/main.html` e `TelaRegisterGeral/index.html` |
@@ -69,5 +69,5 @@ Normalizados a partir de `Doc/Sprites imagens/3_Sprites imagens/renomeados/` (`2
 | Destino (`assets/img/...`) | Formato | Tamanho | Uso previsto / acervo |
 |---|---|---|---|
 | `gifs/coruja batendo palma.gif` | GIF animado | 1,45 MB | Acervo animado de celebração da Coruja mascote |
-| `gifs/coruja com ideia.gif` | GIF animado | 1,37 MB | Acervo animado de dica / "Como fazer" da Coruja mascote |
+| `gifs/coruja com ideia.gif` | GIF animado · 640×360 | 1,37 MB | Destaque principal (Hero/lousa) em `TelaHome/index.html` (com fallback estático `sprites/coruja-joinha.png` em erro e `prefers-reduced-motion`) |
 | `gifs/coruja fazendoo joia.gif` | GIF animado | 2,21 MB | Acervo animado de aprovação / positivo da Coruja mascote |
